@@ -54,7 +54,7 @@ def resolve(cfg: dict, name: str) -> dict:
 def git_commit() -> str:
     try:
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip()
         return sha + ("-dirty" if dirty else "")
     except Exception:
         return "unknown"
