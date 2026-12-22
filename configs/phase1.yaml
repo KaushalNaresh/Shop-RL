@@ -1,0 +1,122 @@
+# Phase 1: contextual bandits on a synthetic catalog.
+# Rerun everything with:  make phase1
+#
+# Hyperparameters are fixed BEFORE looking at results, with one rule:
+# the exploration scale (LinUCB alpha, Thompson v) equals the sd of the reward noise.
+#   linear shopper:   noise sd = 1.0
+#   logistic shopper: a 0/1 reward has sd <= 0.5, so we use 0.5
+# The "sweep_*" experiments then show how sensitive the results are to that choice.
+
+catalog:
+  n_products: 2000
+  seed: 0
+
+defaults:
+  T: 2000            # rounds per run
+  K: 20              # candidates shown per round
+  n_seeds: 30        # independent runs (new shopper, candidates and noise each time)
+  base_seed: 1000    # seeds are base_seed + 0 .. base_seed + n_seeds - 1
+  ridge_lambda: 1.0  # prior precision for the ridge / Bayesian linear model
+  taste:             # how random shoppers' hidden tastes are drawn (see shoppers.py)
+    category_sd: 1.0
+    color_sd: 0.7
+    style_sd: 1.0
+    fit_sd: 0.4
+    brand_sd: 0.5
+    price_mean: -0.5
+    price_sd: 0.3
+    offset: 0.0
+
+experiments:
+  linear:
+    description: "Shopper (a): linear utility + Gaussian noise (sd 1). Correctness check."
+    shopper: {kind: linear, noise_sd: 1.0}
+    policies:
+      - {type: random}
+      - {type: greedy}
+      - {type: linucb, alpha: 1.0}
+      - {type: lin_ts, v: 1.0}
+
+  logistic:
+    description: "Shopper (b): like/dislike from a logistic model. Base like rate ~28%."
+    shopper: {kind: logistic}
+    taste: {offset: -1.5}
+    policies:
+      - {type: random}
+      - {type: greedy}
+      - {type: linucb, alpha: 0.5}
+      - {type: lin_ts, v: 0.5}
+
+  linear_drift:
+    description: "Shopper (a), but the taste is completely redrawn at round 1000."
+    shopper: {kind: linear, noise_sd: 1.0}
+    drift: {at: 1000, rho: 0.0}
+    policies:
+      - {type: random}
+      - {type: greedy}
+      - {type: linucb, alpha: 1.0}
+      - {type: lin_ts, v: 1.0}
+
+  logistic_drift:
+    description: "Shopper (b), but the taste is completely redrawn at round 1000."
+    shopper: {kind: logistic}
+    taste: {offset: -1.5}
+    drift: {at: 1000, rho: 0.0}
+    policies:
+      - {type: random}
+      - {type: greedy}
+      - {type: linucb, alpha: 0.5}
+      - {type: lin_ts, v: 0.5}
+
+  # Diagnostic added after the first smoke run showed greedy matching LinUCB/Thompson.
+  # Fresh random candidates every round give greedy "free exploration". Showing the SAME
+  # 20 products every round removes it; theory says greedy should then get stuck.
+  linear_fixed:
+    description: "Shopper (a), but the same 20 candidates every round (no free exploration)."
+    shopper: {kind: linear, noise_sd: 1.0}
+    fixed_candidates: true
+    policies:
+      - {type: random}
+      - {type: greedy}
+      - {type: linucb, alpha: 1.0}
+      - {type: lin_ts, v: 1.0}
+
+  logistic_fixed:
+    description: "Shopper (b), but the same 20 candidates every round (no free exploration)."
+    shopper: {kind: logistic}
+    taste: {offset: -1.5}
+    fixed_candidates: true
+    policies:
+      - {type: random}
+      - {type: greedy}
+      - {type: linucb, alpha: 0.5}
+      - {type: lin_ts, v: 0.5}
+
+  sweep_linear:
+    description: "Sensitivity of LinUCB / Thompson to the exploration scale, shopper (a)."
+    shopper: {kind: linear, noise_sd: 1.0}
+    policies:
+      - {type: greedy}
+      - {type: linucb, alpha: 0.1}
+      - {type: linucb, alpha: 0.3}
+      - {type: linucb, alpha: 1.0}
+      - {type: linucb, alpha: 3.0}
+      - {type: lin_ts, v: 0.1}
+      - {type: lin_ts, v: 0.3}
+      - {type: lin_ts, v: 1.0}
+      - {type: lin_ts, v: 3.0}
+
+  sweep_logistic:
+    description: "Sensitivity of LinUCB / Thompson to the exploration scale, shopper (b)."
+    shopper: {kind: logistic}
+    taste: {offset: -1.5}
+    policies:
+      - {type: greedy}
+      - {type: linucb, alpha: 0.05}
+      - {type: linucb, alpha: 0.15}
+      - {type: linucb, alpha: 0.5}
+      - {type: linucb, alpha: 1.5}
+      - {type: lin_ts, v: 0.05}
+      - {type: lin_ts, v: 0.15}
+      - {type: lin_ts, v: 0.5}
+      - {type: lin_ts, v: 1.5}

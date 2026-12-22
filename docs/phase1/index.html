@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1 explained</title>
+<meta name="claude:search" content="A beginner's explainer of contextual bandits for a shopping recommender: how greedy, LinUCB and Thompson sampling learn a hidden taste from one reaction at a time. It opens with a live two-feature simulation where you step a policy round by round and watch its belief and uncertainty shrink, then walks through features, regret, confidence intervals and the real experiment plots, with a quiz and a short reading list. Like an interactive textbook chapter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e8f1);--mut:light-dark(#5b6170,#a0a5b4);
+ --rule:light-dark(#e2e4ea,#262a3b);--soft:light-dark(#f3f4f8,#151827);--acc:light-dark(#1d2bd8,#8f97ff);
+ --true:light-dark(#c1121f,#ff6b74);
+ --rnd:#8c8c8c;--gre:light-dark(#f47230,#e76624);--ucb:light-dark(#257de0,#338ced);--ts:light-dark(#00a383,#00b894)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:clamp(27px,3.4vw,36px);margin-top:.2em}
+h3{font-size:21px;margin-top:1.6em}
+p,li{max-width:68ch}
+a{color:var(--acc)}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:14px 16px;border-radius:8px;font:13.5px/1.5 ui-monospace,Menlo,monospace;margin:0}
+pre code{background:none;padding:0}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--soft)}
+.lede{font-size:19px;color:var(--mut);max-width:62ch;margin:0 0 1.2em}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:99px;border:1px solid var(--rule)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--acc);color:var(--acc)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+figure{margin:1.4em 0}
+figcaption{font-size:14px;color:var(--mut);margin-top:.6em;max-width:72ch}
+svg.dia{width:100%;height:auto;display:block;color:var(--ink)}
+.box{border:1px solid var(--rule);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.key{border-left:4px solid var(--acc);padding:10px 16px;background:var(--soft);border-radius:0 8px 8px 0;margin:1.2em 0;max-width:72ch}
+.key b{color:var(--acc)}
+.fig img{width:100%;height:auto;display:block;background:#fff;border-radius:8px;padding:6px;border:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.math{font-family:Spectral,Georgia,serif;font-size:19px;background:var(--soft);padding:12px 16px;border-radius:8px;margin:1em 0;overflow-x:auto;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,2.5vw,36px);align-items:start}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+#plane{width:100%;height:auto;display:block;background:var(--soft);border-radius:12px;max-width:620px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:10px 12px;min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14.5px;border-right:1px solid var(--rule)}
+.seg label:last-of-type{border-right:0}
+.seg input:checked+label{background:var(--acc);color:#fff}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-3px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--soft);border-radius:8px;padding:8px 10px}
+.stats b{display:block;font:600 22px/1.2 Spectral,Georgia,serif}
+.stats span{font-size:13px;color:var(--mut)}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sb{display:grid;gap:4px;margin-top:6px}
+.sbr{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;font-size:13px}
+.sbt{position:relative;height:22px;background:var(--soft);border-radius:4px}
+.sbt i{position:absolute;top:3px;height:16px;border-radius:3px}
+.sbt .mid{left:50%;top:0;bottom:0;width:1px;height:auto;background:var(--mut);opacity:.5;border-radius:0}
+.sbt .est{background:var(--acc);opacity:.85}
+.sbt .bon{background:repeating-linear-gradient(45deg,var(--ucb) 0 3px,transparent 3px 6px);border:1px solid var(--ucb)}
+.sbt .tru{width:3px;top:0;height:22px;background:var(--true);border-radius:1px}
+.sbr.ch .lab{background:var(--ink);color:var(--bg)}
+.lab{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink);font-weight:600;font-size:12px}
+#narr{min-height:3.2em;font-size:15px;margin:8px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+/* bars */
+.bars{display:grid;gap:6px;max-width:640px}
+.bar{display:grid;grid-template-columns:124px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:20px;background:var(--soft);border-radius:4px;position:relative}
+.bar .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+/* one-hot */
+.oh{display:flex;flex-wrap:wrap;gap:10px}
+.ohg{display:flex;flex-direction:column;gap:4px}
+.ohg span{font-size:12.5px;color:var(--mut)}
+.ohc{display:flex;gap:2px}
+.ohc i{width:16px;height:26px;border-radius:3px;background:var(--soft);border:1px solid var(--rule);font-style:normal;font-size:11px;display:grid;place-items:center}
+.ohc i.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{display:inline-block;border:1px solid var(--rule);border-radius:10px;padding:12px 16px;background:var(--bg);font-size:15px}
+/* quiz, glossary, reading */
+details{border-bottom:1px solid var(--rule);padding:12px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p{margin:.6em 0 0}
+dl{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px 22px;margin:0}
+dt{font-weight:600}
+dd{margin:0;color:var(--ink)}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}}
+.reads{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.reads .box h3{margin:0 0 .3em;font-size:19px}
+.reads .tag{font-size:13px;color:var(--mut)}
+.copy{float:right;min-height:34px;padding:4px 10px;font-size:13px;margin:0 0 6px 8px}
+#race{width:100%;height:auto;display:block}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" id="top">
+ <div class="wrap">
+  <h1>Phase 1 explained: learning a shopper's taste one reaction at a time</h1>
+  <p class="lede">We showed a simulated shopper 20 products per round and had four strategies learn, from one reaction at a time, what that shopper likes. All three learning strategies crushed random guessing. The surprise was that deliberate exploration only paid off when the shop stopped showing variety on its own. Start by playing with the mechanism below; everything after it explains what you are seeing.</p>
+
+  <div class="demo" id="demo">
+   <figure style="margin:0">
+    <svg id="plane" viewBox="0 0 440 440" role="img" aria-label="Taste space: eight products as numbered dots, the model's guess of the taste as a blue arrow with an uncertainty ellipse, and optionally the hidden true taste as a red arrow."></svg>
+    <div class="legend">
+     <span><i style="border-color:var(--acc)"></i>model's guess θ̂</span>
+     <span><i style="border-color:var(--acc);border-top-style:dotted"></i>uncertainty (2 sd)</span>
+     <span><i style="border-color:var(--ts);border-top-style:dashed"></i>Thompson's sampled taste θ̃</span>
+     <span><i style="border-color:var(--true)"></i>hidden true taste θ*</span>
+    </div>
+    <figcaption>Two features only, so it can be drawn: left↔right is casual↔formal, down↔up is muted↔bold colour. A taste is an arrow; a product scores high when it lies far along the arrow's direction. The demo uses the same maths as the real code, at 2 features instead of 35.</figcaption>
+   </figure>
+
+   <div>
+    <div class="ctl">
+     <div class="seg" role="radiogroup" aria-label="Policy">
+      <input type="radio" name="pol" id="p-random" value="random"><label for="p-random"><span class="sw" style="background:var(--rnd)"></span>Random</label>
+      <input type="radio" name="pol" id="p-greedy" value="greedy"><label for="p-greedy"><span class="sw" style="background:var(--gre)"></span>Greedy</label>
+      <input type="radio" name="pol" id="p-linucb" value="linucb" checked><label for="p-linucb"><span class="sw" style="background:var(--ucb)"></span>LinUCB</label>
+      <input type="radio" name="pol" id="p-thompson" value="thompson"><label for="p-thompson"><span class="sw" style="background:var(--ts)"></span>Thompson</label>
+     </div>
+    </div>
+    <div class="ctl">
+     <div class="seg" role="radiogroup" aria-label="Candidates">
+      <input type="radio" name="cand" id="c-fresh" value="fresh" checked><label for="c-fresh">New 8 items each round</label>
+      <input type="radio" name="cand" id="c-fixed" value="fixed"><label for="c-fixed">Same 8 every round</label>
+     </div>
+     <label class="chk"><input type="checkbox" id="reveal"> Reveal hidden taste</label>
+    </div>
+    <div class="ctl">
+     <button class="pri" id="b-step">Step 1 round</button>
+     <button id="b-play">Play</button>
+     <button id="b-50">+50 rounds</button>
+     <button id="b-new">New shopper</button>
+    </div>
+    <div class="stats">
+     <div><b id="s-t">0</b><span>rounds played</span></div>
+     <div><b id="s-r">–</b><span>last reward</span></div>
+     <div><b id="s-reg">0.0</b><span>cumulative regret</span></div>
+     <div><b id="s-hit">–</b><span>picked the best</span></div>
+    </div>
+    <p class="small mut" style="margin:0">Bars: what the policy saw <i>before</i> choosing. The arrow and ellipse on the left: its belief <i>after</i> learning from this round. Solid bar: estimated score. <span style="color:var(--ucb)">Hatched</span>: LinUCB's uncertainty bonus. <span style="color:var(--true)">Red tick</span>: true value (only if revealed; the policy never sees it).</p>
+    <div class="sb" id="sb"></div>
+    <p id="narr"></p>
+   </div>
+  </div>
+  <p class="small mut">Try this: pick Greedy, switch to "Same 8 every round", click "New shopper" a few times and press +50 each time. On some shoppers Greedy locks onto a mediocre item forever. Then do the same with Thompson.</p>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#big-picture">Big picture</a><a href="#round">One round</a><a href="#features">Products as numbers</a><a href="#shopper">The shopper</a><a href="#explore">Explore vs exploit</a><a href="#model">The shared model</a><a href="#policies">Four policies</a><a href="#measure">Measuring</a><a href="#results">Results</a><a href="#code">The code</a><a href="#glossary">Glossary</a><a href="#quiz">Check yourself</a><a href="#reading">Reading</a>
+</nav>
+
+<!-- 1. BIG PICTURE -->
+<section class="band" id="big-picture"><div class="wrap">
+ <h2>Phase 1 is reinforcement learning with the hard part removed on purpose</h2>
+ <div class="two">
+  <div>
+   <p>Reinforcement learning (RL) is learning by trial and error: an <b>agent</b> takes an <b>action</b>, the world responds with a <b>reward</b> (a number saying how good that was), and the agent adjusts so it collects more reward over time. Nobody gives it the right answer; it only sees the consequences of what it actually did.</p>
+   <p>Our research question has two difficulties baked in: feedback is <b>scarce</b> (one small signal per decision) and rewards are <b>delayed</b> (in a real shopping session, you only learn whether it went well after several steps). Phase 1 takes on only the first. Each decision is one step long, and the reward arrives immediately. This one-step version of RL has its own name: a <b>bandit</b> problem. Phase 2 brings in the multi-step, delayed part.</p>
+   <p>The name comes from "one-armed bandit", a slot machine. Picture a row of slot machines with unknown payout rates: which do you play? Our version is a <b>contextual</b> bandit, because each "arm" (product) comes with a description (its features), and the learner can generalise: liking one black formal dress says something about another black formal dress it has never shown.</p>
+  </div>
+  <figure>
+   <svg class="dia" viewBox="0 0 520 330" role="img" aria-label="Comparison: a bandit gets its reward right after each single action, while full RL takes several actions through changing states and the reward may only come at the end.">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <text x="0" y="20" font-size="15" font-weight="600" fill="currentColor">Bandit (Phase 1): one step, instant reward</text>
+    <g font-size="12.5" fill="currentColor" text-anchor="middle">
+     <rect x="0" y="38" width="110" height="46" rx="8" fill="none" stroke="currentColor"/><text x="55" y="58">20 products</text><text x="55" y="74">(context)</text>
+     <line x1="110" y1="61" x2="178" y2="61" stroke="currentColor" marker-end="url(#ar)"/><text x="144" y="54">choose 1</text>
+     <rect x="180" y="38" width="110" height="46" rx="8" fill="none" stroke="currentColor"/><text x="235" y="58">shopper</text><text x="235" y="74">reacts</text>
+     <line x1="290" y1="61" x2="358" y2="61" stroke="currentColor" marker-end="url(#ar)"/><text x="324" y="54">reward</text>
+     <rect x="360" y="38" width="110" height="46" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/><text x="415" y="58">update</text><text x="415" y="74">belief</text>
+     <path d="M415 84 V108 H55 V86" fill="none" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#ar)"/><text x="235" y="124">next round: brand-new products, same shopper</text>
+    </g>
+    <text x="0" y="178" font-size="15" font-weight="600" fill="currentColor">Full RL (Phase 2): many steps, reward at the end</text>
+    <g font-size="12.5" fill="currentColor" text-anchor="middle">
+     <circle cx="30" cy="240" r="24" fill="none" stroke="currentColor"/><text x="30" y="244">s₁</text>
+     <line x1="54" y1="240" x2="126" y2="240" stroke="currentColor" marker-end="url(#ar)"/><text x="90" y="232">search</text>
+     <circle cx="150" cy="240" r="24" fill="none" stroke="currentColor"/><text x="150" y="244">s₂</text>
+     <line x1="174" y1="240" x2="246" y2="240" stroke="currentColor" marker-end="url(#ar)"/><text x="210" y="232">click</text>
+     <circle cx="270" cy="240" r="24" fill="none" stroke="currentColor"/><text x="270" y="244">s₃</text>
+     <line x1="294" y1="240" x2="366" y2="240" stroke="currentColor" marker-end="url(#ar)"/><text x="330" y="232">pick size</text>
+     <circle cx="390" cy="240" r="24" fill="none" stroke="currentColor"/><text x="390" y="244">s₄</text>
+     <line x1="414" y1="240" x2="476" y2="240" stroke="currentColor" marker-end="url(#ar)"/><text x="445" y="232">buy</text>
+     <text x="497" y="244" font-weight="600" fill="var(--acc)">R</text>
+     <text x="30" y="286">reward 0</text><text x="150" y="286">reward 0</text><text x="270" y="286">reward 0</text><text x="390" y="286">reward 0</text>
+     <text x="260" y="316">Which step deserves the credit? That is the "delayed reward" problem.</text>
+    </g>
+   </svg>
+   <figcaption>Phase 1 isolates scarce feedback. Delayed reward (and the credit-assignment puzzle it creates) waits for Phase 2.</figcaption>
+  </figure>
+ </div>
+</div></section>
+
+<!-- 2. ONE ROUND -->
+<section class="band alt" id="round"><div class="wrap">
+ <h2>One round, step by step, and the wall that keeps the experiment honest</h2>
+ <figure>
+  <svg class="dia" viewBox="0 0 860 300" role="img" aria-label="One round: the environment holds the hidden taste; it sends only product features to the policy; the policy returns a choice; the environment sends back only the reward; the policy updates. A wall separates them.">
+   <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+   <g font-size="13" fill="currentColor">
+    <rect x="10" y="20" width="330" height="260" rx="12" fill="none" stroke="currentColor"/>
+    <text x="26" y="46" font-size="15" font-weight="600">Environment (simulate.py)</text>
+    <rect x="30" y="64" width="290" height="58" rx="8" fill="none" stroke="var(--true)" stroke-width="2"/>
+    <text x="44" y="88" font-weight="600" fill="var(--true)">Hidden taste θ*</text>
+    <text x="44" y="108" class="mut">the shopper's true preferences</text>
+    <text x="30" y="150">Catalog of 2,000 products</text>
+    <text x="30" y="172">Noise for each round</text>
+    <text x="30" y="194">Scorekeeper: computes regret</text>
+    <text x="30" y="216">using θ* (never shared)</text>
+    <line x1="430" y1="12" x2="430" y2="290" stroke="currentColor" stroke-width="5" stroke-dasharray="2 6"/>
+    <text x="430" y="8" text-anchor="middle" font-size="12" font-weight="600">THE WALL</text>
+    <rect x="520" y="20" width="330" height="260" rx="12" fill="none" stroke="var(--acc)" stroke-width="2"/>
+    <text x="536" y="46" font-size="15" font-weight="600" fill="var(--acc)">Policy (policies.py)</text>
+    <text x="536" y="80">Its belief: θ̂ and uncertainty A⁻¹</text>
+    <text x="536" y="104">select(X) → which item</text>
+    <text x="536" y="128">update(x, r) → learn</text>
+    <line x1="340" y1="150" x2="518" y2="150" stroke="currentColor" marker-end="url(#ar2)"/>
+    <text x="350" y="142">① features of 20 items</text>
+    <line x1="518" y1="190" x2="340" y2="190" stroke="currentColor" marker-end="url(#ar2)"/>
+    <text x="350" y="182">② "I pick item 7"</text>
+    <line x1="340" y1="232" x2="518" y2="232" stroke="currentColor" marker-end="url(#ar2)"/>
+    <text x="350" y="224">③ reward r (one number)</text>
+    <text x="536" y="232">④ update belief</text>
+   </svg>
+  <figcaption>Only three things cross the wall: the candidates' features, the policy's choice and the reward. The hidden taste θ* never does. Two tests in <code>tests/test_bandits.py</code> check this.</figcaption>
+ </figure>
+ <div class="two">
+  <div>
+   <h3>In words</h3>
+   <ol>
+    <li>The environment draws 20 random products from the catalog and hands the policy their feature vectors (nothing else).</li>
+    <li>The policy picks one.</li>
+    <li>The simulated shopper reacts. The policy receives just that reaction, a single number.</li>
+    <li>The policy updates its belief about the shopper's taste.</li>
+    <li>Repeat 2,000 times. Then repeat the whole thing with 30 different shoppers ("seeds").</li>
+   </ol>
+   <p>Note what the policy <i>doesn't</i> get: how the shopper would have reacted to the other 19 items. This is what makes it a bandit problem rather than ordinary supervised learning. Supervised learning gets the correct label for every example; a bandit only ever learns about the arm it pulled. That's the "scarce feedback" in our research question.</p>
+  </div>
+  <div>
+   <h3>Why the wall matters</h3>
+   <p>Our simulator knows the right answer. If any of that knowledge leaked to the policy (even by accident, say through a shared object), results would look great and mean nothing. So the policy class has exactly two methods, <code>select(X)</code> and <code>update(x, r)</code>, and the tests check:</p>
+   <ul>
+    <li>that those are the only inputs a policy ever receives, and</li>
+    <li>that a policy given identical inputs makes identical choices even when the hidden taste behind them is completely different.</li>
+   </ul>
+   <p>The scorekeeper, though, <i>does</i> use θ*: we need the truth to measure how well the policy did. That's fine because the score is never fed back to the policy.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 3. FEATURES -->
+<section class="band" id="features"><div class="wrap">
+ <h2>A product becomes 35 numbers so that a formula can score it</h2>
+ <div class="two">
+  <div>
+   <p>A learning algorithm cannot reason about the word "navy". We turn each product into a list of numbers, a <b>feature vector</b> x. Categorical attributes use <b>one-hot encoding</b>: one slot per possible value, a 1 in the slot that applies and 0 everywhere else. Color has 8 possible values, so color takes 8 slots and exactly one of them is 1.</p>
+   <p>Price is a real number, so it gets one slot. We use log price (so that going from $20 to $40 counts as much as going from $100 to $200) and <b>standardise</b> it: subtract the catalog average and divide by the spread. A typical item then sits near 0, cheap ones are negative and expensive ones positive, on the same rough scale as the 0/1 slots.</p>
+   <p>6 + 8 + 5 + 3 + 12 + 1 = <b>35 numbers</b>. We call that the dimension, d = 35. The catalog has some realism built in: each brand has a price tier and a "house style", so for example brand_03 sells mostly boho items. That makes features correlated, as they would be in a real store.</p>
+  </div>
+  <figure>
+   <div class="card"><b>Product #124</b><br>dresses · green · formal · slim · brand_11 (premium) · $143.43</div>
+   <div class="oh" id="oh" style="margin-top:14px"></div>
+   <figcaption>The same product as the policy sees it. Each blue cell is a 1. The last cell is the standardised log price (+1.36 here: pricier than typical). This is a real row of the catalog (results/phase1/catalog.csv).</figcaption>
+  </figure>
+ </div>
+</div></section>
+
+<!-- 4. SHOPPER -->
+<section class="band alt" id="shopper"><div class="wrap">
+ <h2>The simulated shopper is a hidden list of weights, one per feature</h2>
+ <div class="two">
+  <div>
+   <p>Each simulated shopper has a secret <b>taste vector</b> θ* ("theta star"): one weight per feature slot, so 35 weights. A positive weight means "I like this", a negative one "I don't". The shopper's <b>utility</b> for a product (how much they value it) is simply the weights of the slots that are switched on, added up. In maths, that's a <b>dot product</b>:</p>
+   <div class="math">μ(x) = θ* · x = θ*₁x₁ + θ*₂x₂ + … + θ*₃₅x₃₅</div>
+   <p>Because x is mostly zeros, this is just "add the weights of the product's attributes". For product #124 and one made-up shopper:</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>attribute</th><th class="n">x</th><th class="n">shopper's weight θ*</th><th class="n">contribution</th></tr></thead>
+    <tbody>
+     <tr><td>category = dresses</td><td class="n">1</td><td class="n">+0.9</td><td class="n">+0.9</td></tr>
+     <tr><td>color = green</td><td class="n">1</td><td class="n">+0.4</td><td class="n">+0.4</td></tr>
+     <tr><td>style = formal</td><td class="n">1</td><td class="n">−1.2</td><td class="n">−1.2</td></tr>
+     <tr><td>fit = slim</td><td class="n">1</td><td class="n">+0.2</td><td class="n">+0.2</td></tr>
+     <tr><td>brand = brand_11</td><td class="n">1</td><td class="n">+0.3</td><td class="n">+0.3</td></tr>
+     <tr><td>price (standardised)</td><td class="n">+1.36</td><td class="n">−0.5</td><td class="n">−0.68</td></tr>
+     <tr><td><b>utility μ</b></td><td></td><td></td><td class="n"><b>−0.08</b></td></tr>
+    </tbody>
+   </table></div>
+   <p class="small mut">Weights in this table are illustrative. Real shoppers' weights are drawn at random per seed; how strongly each attribute matters is set in <code>configs/phase1.yaml</code> (e.g. category and style vary more than fit).</p>
+  </div>
+  <div>
+   <h3>Two kinds of shopper turn utility into feedback</h3>
+   <p><b>Shopper (a), linear:</b> reward = μ(x) + random noise (a bell curve, sd 1). This matches exactly what our policies assume, so it's a <b>correctness check</b>: if learning fails here, there's a bug.</p>
+   <p><b>Shopper (b), logistic:</b> the shopper just says like or dislike, which is more realistic. The chance of a like is the <b>sigmoid</b> of utility, a function that squashes any number into a probability between 0 and 1:</p>
+   <div class="math">P(like) = sigmoid(μ) = 1 / (1 + e<sup>−μ</sup>)</div>
+   <figure style="margin:.4em 0 0">
+    <svg class="dia" id="sig" viewBox="0 0 460 230" role="img" aria-label="Sigmoid curve: utility on the x axis, probability of a like on the y axis. A random product is liked about 28% of the time; the best of 20 about 77%."></svg>
+    <figcaption>The S-curve. We shifted every shopper's utility down (the "offset" of −1.5) so that a random product is liked about 28% of the time and the best of 20 about 77%. Likes are not easy to get, as in real life.</figcaption>
+   </figure>
+   <p>Our policies still use a <i>linear</i> model on this 0/1 feedback, which is technically the wrong shape (statisticians call it <b>misspecified</b>). We did that on purpose, to see if the simple model survives reality. It did.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 5. EXPLORE -->
+<section class="band" id="explore"><div class="wrap">
+ <h2>The core tension: use what you know, or learn something new</h2>
+ <div class="two">
+  <div>
+   <p>Imagine a new town with 20 restaurants. You try one and it's decent. Do you go back every night (<b>exploit</b>), or try others in case one is great (<b>explore</b>)? Exploiting forever risks being stuck with "decent". Exploring forever means you keep eating bad meals after you already know the best place.</p>
+   <p>Every bandit algorithm is a different answer to this trade-off:</p>
+   <ul>
+    <li><b>Random</b> only explores. It never uses what it learned. It's our floor.</li>
+    <li><b>Greedy</b> only exploits: always pick what currently looks best.</li>
+    <li><b>LinUCB</b> explores where it is <i>unsure</i>, using optimism.</li>
+    <li><b>Thompson sampling</b> explores in proportion to the <i>chance</i> that an option is the best one.</li>
+   </ul>
+  </div>
+  <div class="box">
+   <h3 style="margin-top:0">How greedy gets stuck (the classic failure)</h3>
+   <p>Round 1: the model knows nothing and picks at random, say a red casual top. The shopper liked it a bit. Now red and casual have positive estimated weights; everything else is still 0. So next round greedy picks something red or casual again. It never tries formal or navy, so it never learns that this shopper <i>loves</i> formal navy. Its belief about those stays at 0 forever, which is wrong.</p>
+   <p class="mut small" style="margin-bottom:0">Whether this happens depends on how much variety the shop pushes at you. That turned out to be the main finding of Phase 1, see <a href="#results">Results</a>.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 6. MODEL -->
+<section class="band alt" id="model"><div class="wrap">
+ <h2>All three learners share one model: a running estimate of θ* with error bars</h2>
+ <div class="two">
+  <div>
+   <p>Greedy, LinUCB and Thompson all keep the same belief about the shopper. They only differ in how they act on it. The belief comes from <b>ridge regression</b>, i.e. least-squares line fitting with a gentle pull towards zero.</p>
+   <p>After t rounds the policy has t pairs (product shown x<sub>s</sub>, reward r<sub>s</sub>). It keeps two running totals:</p>
+   <div class="math">A = λI + Σ x<sub>s</sub> x<sub>s</sub><sup>T</sup> &nbsp;&nbsp;&nbsp; b = Σ r<sub>s</sub> x<sub>s</sub></div>
+   <p>and its best guess of the taste is</p>
+   <div class="math">θ̂ = A<sup>−1</sup> b</div>
+   <p>What these mean, in plain terms:</p>
+   <ul>
+    <li><b>b</b> is a running sum of "features of shown items, weighted by how much they were liked". Attributes that keep coming with high rewards build up here.</li>
+    <li><b>A</b> (35×35) is a running sum of "which features have been shown, and together with what". Think of it as an <b>evidence matrix</b>: it grows in the directions you have data about. Its diagonal entry for "navy" counts how many navy items you've shown.</li>
+    <li><b>A<sup>−1</sup> b</b> divides the reward totals by the evidence, so it is an average-like estimate that also untangles correlated features (e.g. "is it the brand they like, or the boho style that brand sells?").</li>
+    <li><b>λI</b> (λ = 1 here, I = identity matrix) is a "start with no opinion" term. Before any data, A = λI and b = 0, so θ̂ = 0. It also stops the maths breaking when there is little data, and shrinks early guesses towards 0. Statisticians call this a <b>prior</b>.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>The error bars: A<sup>−1</sup> is the uncertainty</h3>
+   <p>The same matrices also tell us how <i>unsure</i> we are. With a Bayesian reading (treating θ* itself as uncertain), our belief about the taste is a bell curve centred on θ̂ with spread A<sup>−1</sup>:</p>
+   <div class="math">belief about θ* ≈ Normal( θ̂ , σ² A<sup>−1</sup> )</div>
+   <p>Each time we show a product x, A grows by xx<sup>T</sup>, so A<sup>−1</sup> shrinks <i>in that direction</i>. For any product, the uncertainty of our score is</p>
+   <div class="math">width(x) = √( x<sup>T</sup> A<sup>−1</sup> x )</div>
+   <p>It's large for a product made of attributes we've rarely shown (a brand we never tried) and small for familiar ones. In the demo at the top this is the dotted ellipse: a big circle at round 0 ("no idea"), shrinking and stretching as data arrives. It stays wide in directions the policy has not explored.</p>
+   <div class="key"><b>Key idea:</b> θ̂ is the best guess, and A<sup>−1</sup> says how much to trust it, direction by direction. Greedy ignores A<sup>−1</sup>; LinUCB and Thompson use it to decide where to explore.</div>
+   <p class="small mut">Implementation detail you can skip: inverting A every round is slow and loses precision, so the code factors A = LL<sup>T</sup> (a <b>Cholesky decomposition</b>, a "square root" of a matrix) and solves triangular systems instead. Same numbers, computed more safely.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 7. POLICIES -->
+<section class="band" id="policies"><div class="wrap">
+ <h2>Four policies, four ways to choose from the same belief</h2>
+ <p class="lede">Below, three candidate items as each learner sees them: the estimate θ̂·x, and how uncertain it is. Watch how each rule ranks them.</p>
+ <div class="two">
+  <div>
+   <div class="scroll"><table>
+    <thead><tr><th>item</th><th class="n">estimate θ̂·x</th><th class="n">uncertainty √(xᵀA⁻¹x)</th><th>what it is</th></tr></thead>
+    <tbody>
+     <tr><td>A</td><td class="n">1.2</td><td class="n">0.1</td><td>a familiar favourite</td></tr>
+     <tr><td>B</td><td class="n">1.0</td><td class="n">0.2</td><td>similar to past likes</td></tr>
+     <tr><td>C</td><td class="n">0.6</td><td class="n">0.9</td><td>a brand never shown</td></tr>
+    </tbody>
+   </table></div>
+   <p class="small mut">Illustrative numbers.</p>
+
+   <h3><span class="sw" style="background:var(--rnd)"></span>Random</h3>
+   <p>Picks A, B or C with equal chance and learns nothing. It's our floor: any learner must beat it.</p>
+
+   <h3><span class="sw" style="background:var(--gre)"></span>Greedy: pick the highest estimate</h3>
+   <div class="math">choose argmax θ̂ · x &nbsp;→&nbsp; A (1.2)</div>
+   <p>"argmax" means "the item that makes this biggest". Greedy always picks A, so it may never find out whether C is secretly great.</p>
+  </div>
+  <div>
+   <h3><span class="sw" style="background:var(--ucb)"></span>LinUCB: optimism in the face of uncertainty</h3>
+   <div class="math">choose argmax θ̂ · x + α · √(xᵀA⁻¹x)</div>
+   <div class="bars" id="ucbbars"></div>
+   <p>Score each item by an <b>upper confidence bound</b> (UCB): "how good could it plausibly be?" With α = 1: A = 1.3, B = 1.2, C = 1.5, so it tries <b>C</b>. Showing C shrinks its uncertainty, and so its bonus, <i>whatever the reward was</i>: the bonus only counts how much evidence we have (A grows by xxᵀ), not whether it was good. What the reward changes is the <i>estimate</i>. If C disappoints, its estimate drops, estimate + smaller bonus falls below A's score, and LinUCB moves on. If C is great, its estimate rises faster than its bonus shrinks, so LinUCB keeps picking it: it found something greedy would have missed. α sets how optimistic to be.</p>
+
+   <h3><span class="sw" style="background:var(--ts)"></span>Thompson sampling: act on one plausible taste</h3>
+   <div class="math">draw θ̃ ~ Normal(θ̂, v² A⁻¹), then choose argmax θ̃ · x</div>
+   <p>Each round, imagine one taste that is believable given the data so far (a random draw from the belief), and act as if it were true. A's score barely moves between draws (low uncertainty); C's swings widely. So C wins sometimes, roughly as often as it has a real chance of being best. This is called <b>probability matching</b>. In the demo, the dashed green arrow is that round's imagined taste. v sets how widely it imagines.</p>
+  </div>
+ </div>
+ <div class="key"><b>How we set α and v:</b> fixed <i>before</i> looking at any results, by one rule: the exploration scale equals the noise level of the reward. That's 1.0 for shopper (a), and 0.5 for shopper (b), since a 0/1 reward has a standard deviation of at most 0.5. Tuning on the results and then reporting them would flatter the method. A separate sweep shows how much the choice matters.</div>
+ <h3>The code is short</h3>
+ <button class="copy" data-copy="code1">Copy</button>
+ <pre><code id="code1">class LinUCBPolicy(Policy):
+    def select(self, X):                     # X: (20, 35) features of this round's candidates
+        ucb = X @ self.model.theta_hat + self.alpha * self.model.widths(X)
+        return argmax_random_tiebreak(ucb, self.rng)
+
+    def update(self, x, r):                  # x: chosen item's features, r: observed reward
+        self.model.update(x, r)              # A += x xᵀ ;  b += r x ;  recompute θ̂ = A⁻¹ b
+
+class LinTSPolicy(Policy):
+    def select(self, X):
+        theta_tilde = self.model.sample_theta(self.rng, self.v)   # θ̃ ~ N(θ̂, v² A⁻¹)
+        return argmax_random_tiebreak(X @ theta_tilde, self.rng)</code></pre>
+ <p class="small mut">From <code>shoprl/bandits/policies.py</code>, lightly trimmed. <code>X @ theta</code> is matrix multiplication: the dot product θ·x for all 20 candidates at once.</p>
+</div></section>
+
+<!-- 8. MEASURE -->
+<section class="band alt" id="measure"><div class="wrap">
+ <h2>How we score a policy, and how sure we are about the score</h2>
+ <div class="two">
+  <div>
+   <h3>Regret: what you lost by not knowing the taste</h3>
+   <p>Each round, <b>regret</b> = (true value of the best of the 20) − (true value of the item we picked). If we picked the best, regret is 0. The scorekeeper uses the shopper's <i>true expected</i> values, not the noisy reaction, so regret measures the quality of the decision, not luck.</p>
+   <div class="bars" id="regbars"></div>
+   <p class="small mut">One illustrative round with 5 of the candidates. Best is item 2 (2.4); we picked item 4 (1.9); regret = 0.5.</p>
+   <p><b>Cumulative regret</b> is the running total over rounds. How to read its curve:</p>
+   <ul>
+    <li><b>Straight line going up</b>: losing the same amount every round, i.e. not learning (Random).</li>
+    <li><b>Curve that bends flat</b>: losing less and less, i.e. learning. A flatter, lower curve is better.</li>
+   </ul>
+   <p>Units: for shopper (a), regret is in "utility points" (random loses about 2.8 per round). For shopper (b) it is in "probability of a like", so random's 0.48 per round means it gets about 0.48 fewer likes per round than an all-knowing picker would.</p>
+   <h3>Two friendlier metrics</h3>
+   <p><b>Like rate</b>: share of recommendations the shopper liked (for the linear shopper, "liked" = reward above 0). <b>Best-pick rate</b>: share of rounds where we picked the truly best of the 20. Random gets 1 in 20 = 5%.</p>
+  </div>
+  <div>
+   <h3>Seeds: one experiment is not enough</h3>
+   <p>A <b>seed</b> is the starting number for a random number generator. The same seed always produces the same "random" draws, which makes a run exactly repeatable. Each of our 30 seeds creates a different shopper, a different sequence of candidate sets and different noise. Some shoppers are easy (strong, simple tastes), some hard. Averaging over 30 tells us about policies, not about one lucky shopper.</p>
+   <h3>The 95% confidence interval (the "± number")</h3>
+   <p>"LinUCB: 132 ± 9" means: the average over our 30 shoppers was 132, and the true average (over infinitely many shoppers) is very likely between 123 and 141. More precisely: if we repeated the whole 30-shopper experiment many times, about 95% of the intervals built this way would contain the true average. It's computed as <code>t × sd / √n</code>, with n = 30, sd the spread across seeds, and t ≈ 2.05 (a small-sample correction to the familiar 1.96). One test checks that our intervals really do cover 95% of the time.</p>
+   <p>Rule of thumb: if two policies' intervals don't overlap, the difference is real. If they overlap, look at the paired difference below.</p>
+   <h3>Paired comparisons: same shopper, same draws, for every policy</h3>
+   <figure style="margin:.5em 0">
+    <svg class="dia" viewBox="0 0 460 210" role="img" aria-label="One seed fixes the shopper, the candidate sets and the noise; all four policies run on exactly those draws; we compare them seed by seed.">
+     <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+     <g font-size="12.5" fill="currentColor">
+      <rect x="0" y="70" width="120" height="64" rx="8" fill="none" stroke="currentColor"/>
+      <text x="60" y="96" text-anchor="middle" font-weight="600">seed 1007</text><text x="60" y="116" text-anchor="middle">shopper + items + noise</text>
+      <g stroke="currentColor"><line x1="120" y1="102" x2="196" y2="22" marker-end="url(#ar3)"/><line x1="120" y1="102" x2="196" y2="76" marker-end="url(#ar3)"/><line x1="120" y1="102" x2="196" y2="130" marker-end="url(#ar3)"/><line x1="120" y1="102" x2="196" y2="184" marker-end="url(#ar3)"/></g>
+      <rect x="200" y="6" width="100" height="32" rx="6" fill="none" stroke="var(--rnd)" stroke-width="2"/><text x="250" y="27" text-anchor="middle">Random</text>
+      <rect x="200" y="60" width="100" height="32" rx="6" fill="none" stroke="var(--gre)" stroke-width="2"/><text x="250" y="81" text-anchor="middle">Greedy</text>
+      <rect x="200" y="114" width="100" height="32" rx="6" fill="none" stroke="var(--ucb)" stroke-width="2"/><text x="250" y="135" text-anchor="middle">LinUCB</text>
+      <rect x="200" y="168" width="100" height="32" rx="6" fill="none" stroke="var(--ts)" stroke-width="2"/><text x="250" y="189" text-anchor="middle">Thompson</text>
+      <text x="320" y="88">compare per seed:</text><text x="320" y="108">LinUCB − Greedy</text><text x="320" y="128">on this same shopper</text>
+     </g>
+    </svg>
+   </figure>
+   <p>Within a seed, all four policies face the identical shopper, candidate sets and noise (<b>common random numbers</b>). So we can take the per-seed <i>difference</i> and put an interval on that. A hard shopper raises everyone's regret, and that cancels out in the difference. Result: LinUCB's and Greedy's separate intervals are each about ±9 wide, but their paired difference is +8 [−1, +17], which is clearly "no real difference".</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 9. RESULTS -->
+<section class="band" id="results"><div class="wrap">
+ <h2>What happened, figure by figure</h2>
+ <p class="lede">30 shoppers per experiment, 2,000 rounds each, 20 candidates per round. Every number is from the real runs in <code>results/phase1/</code>.</p>
+
+ <h3>1. The learners crush random, so the code works (done criterion met)</h3>
+ <div class="two">
+  <figure class="fig"><img src="figures/regret_main.png" alt="Cumulative regret curves: random rises in a straight line to about 5,600 for the linear shopper and 960 for the logistic one; the three learners bend flat below 250. The zoomed bottom row shows Thompson above greedy and LinUCB, which overlap.">
+   <figcaption>Top row: all four policies. Bottom row: zoomed in on the learners. Shaded bands are 95% confidence intervals.</figcaption></figure>
+  <div>
+   <p><b>How to read it:</b> random (gray) is a straight line: it loses about the same each round forever. The three learners bend flat within about 250 rounds; after that they rarely miss.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Shopper (a), linear</th><th class="n">cum. regret</th><th class="n">best-pick, last 500</th></tr></thead>
+    <tbody>
+     <tr><td><span class="sw" style="background:var(--rnd)"></span>Random</td><td class="n">5594 ± 303</td><td class="n">5%</td></tr>
+     <tr><td><span class="sw" style="background:var(--gre)"></span>Greedy</td><td class="n">124 ± 8</td><td class="n">89%</td></tr>
+     <tr><td><span class="sw" style="background:var(--ucb)"></span>LinUCB</td><td class="n">132 ± 9</td><td class="n">89%</td></tr>
+     <tr><td><span class="sw" style="background:var(--ts)"></span>Thompson</td><td class="n">229 ± 11</td><td class="n">87%</td></tr>
+    </tbody>
+   </table></div>
+   <p>On the like/dislike shopper (b), the like rate in the last 500 rounds goes from 25% (random) to about 71% for the learners. The best possible is about 77%. So the "wrong-shaped" linear model did fine.</p>
+  </div>
+ </div>
+
+ <h3>2. The surprise: greedy, which never explores on purpose, tied for first</h3>
+ <div class="two">
+  <figure class="fig"><img src="figures/sweep_exploration.png" alt="Final regret against exploration scale: LinUCB is flat near the greedy line; Thompson matches greedy at small scales and rises steeply, to 681 at v = 3 for the linear shopper.">
+   <figcaption>Each dot: one setting of α (LinUCB) or v (Thompson), averaged over 30 shoppers. The orange line is greedy (zero exploration).</figcaption></figure>
+  <div>
+   <p>Greedy 124, LinUCB 132, Thompson 229. More exploration made things <i>worse</i>, never better. The sweep confirms this isn't a bad α or v. LinUCB barely cares about α. Thompson gets steadily worse as v grows (132 → 136 → 221 → 681) and only matches greedy when v is so small it hardly explores at all.</p>
+   <div class="key"><b>Why:</b> every round brings 20 <i>fresh random</i> products. Even greedy's "best-looking" pick lands on all sorts of colors, styles and brands across rounds, because the menu keeps changing. The environment explores for free, so paying for extra exploration only costs reward. Researchers have proved this happens when contexts are diverse enough (Bastani, Bayati &amp; Khosravi, linked in <a href="#reading">Reading</a>).</div>
+  </div>
+ </div>
+
+ <h3>3. The bug check that became the main finding: show the same items every round, and greedy fails</h3>
+ <div class="two">
+  <figure class="fig"><img src="figures/per_seed_linear.png" alt="One dot per shopper. With fresh candidates every policy's dots cluster between about 80 and 320. With the same 20 candidates every round, greedy's dots spread from near 0 up to about 8,300, LinUCB's mostly near 0 with a few up to 2,800, and Thompson's all near 130.">
+   <figcaption>One dot per shopper; black is the mean with 95% CI. Left: new random candidates each round. Right: the same 20 candidates every round.</figcaption></figure>
+  <div>
+   <p>A result that good for greedy could have been a bug. So we tested what theory predicts: take away the free variety (same 20 items every round) and greedy should get stuck. It did:</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Same 20 items, shopper (a)</th><th class="n">cum. regret</th><th class="n">best-pick</th></tr></thead>
+    <tbody>
+     <tr><td><span class="sw" style="background:var(--rnd)"></span>Random</td><td class="n">5595 ± 742</td><td class="n">5%</td></tr>
+     <tr><td><span class="sw" style="background:var(--gre)"></span>Greedy</td><td class="n">2300 ± 872</td><td class="n">17%</td></tr>
+     <tr><td><span class="sw" style="background:var(--ucb)"></span>LinUCB</td><td class="n">465 ± 257</td><td class="n">53%</td></tr>
+     <tr><td><span class="sw" style="background:var(--ts)"></span>Thompson</td><td class="n">131 ± 15</td><td class="n">92%</td></tr>
+    </tbody>
+   </table></div>
+   <p><b>How to read the dot plot:</b> the averages hide the story. With fixed items, greedy is fine for some shoppers (dots near 0) and disastrous for others (up to about 8,300, worse than random), because it locked onto its first decent item. Thompson is reliably good on every shopper. Exploration is insurance.</p>
+   <p>The like/dislike shopper shows the same pattern (greedy 486 ± 134, Thompson 104 ± 12).</p>
+  </div>
+ </div>
+
+ <div class="box" style="margin-top:1.2em">
+  <h3 style="margin-top:0">Try it: the same race in miniature, live in your browser</h3>
+  <p class="small">40 shoppers × 400 rounds of the 2-feature demo, all four policies on identical draws. Average cumulative regret per policy. Random is left off the chart: it ends near 500, far above the others.</p>
+  <div class="ctl">
+   <div class="seg" role="radiogroup" aria-label="Race candidates">
+    <input type="radio" name="rc" id="rc-fresh" value="fresh" checked><label for="rc-fresh">New items each round</label>
+    <input type="radio" name="rc" id="rc-fixed" value="fixed"><label for="rc-fixed">Same items every round</label>
+   </div>
+  </div>
+  <svg id="race" role="img" aria-label="Average cumulative regret of greedy, LinUCB and Thompson over 400 rounds in the toy simulation."></svg>
+  <p id="racenote" class="small"></p>
+ </div>
+
+ <h3>4. When the shopper's taste changes, everyone is slow to notice</h3>
+ <div class="two">
+  <figure class="fig"><img src="figures/drift_regret.png" alt="Regret per round falls to near 0 by round 300, jumps to about 2.5 at round 1000 when the taste changes, then declines slowly to about 0.8 by round 2000; the three learners look the same.">
+   <figcaption>Regret per round (smoothed over 50 rounds). At round 1000 the shopper's taste is replaced by a completely new one.</figcaption></figure>
+  <div>
+   <p>Before the change, learners lost about 0.03 per round. Right after it, about 2.5, close to random's 3.0. And 1,000 rounds later they're still at about 1.0 per round.</p>
+   <p><b>Why:</b> A and b treat round 3 exactly like round 1,003. When the taste flips, 1,000 rounds of old evidence keep voting for the old taste. Exploration doesn't save them either: the model is <i>confidently</i> wrong. A<sup>−1</sup> is tiny after 1,000 rounds, so the uncertainty bonus is tiny too.</p>
+   <p>The usual fix is to forget gradually: discount old data or use only a recent window. It's not built yet (it would be a scope change), but it's a natural next step.</p>
+  </div>
+ </div>
+
+ <h3>Reading a summary.json file</h3>
+ <div class="two">
+  <pre><code>"greedy": {
+  "final_cumulative_regret": {
+    "mean": 1744.5,     ← average over 30 shoppers
+    "ci95": 196.4,      ← the "±" half-width
+    "low":  1548.1,     ← mean − ci95
+    "high": 1940.9      ← mean + ci95
+  },
+  "regret_per_round_200_after_drift": { "mean": 2.50, ... },
+  ...
+"paired_cumulative_regret_difference": {
+  "greedy minus random": { "mean": -4030.2,
+                           "low": -4320.5, "high": -3739.9 } }</code></pre>
+  <div>
+   <p>Every experiment folder in <code>results/phase1/</code> has the same three files. Using <code>linear_drift/summary.json</code> as the example:</p>
+   <ul>
+    <li><code>config.json</code>: exactly what was run (every setting, the 30 seeds, the git commit). This is what makes the run reproducible.</li>
+    <li><code>runs.npz</code>: raw per-round numbers for every policy and shopper. The plots are drawn from this.</li>
+    <li><code>summary.json</code>: the headline numbers. <code>_last500</code> means "over the final 500 rounds" (how good it is once it has learned). <code>_before_drift</code> / <code>_after_drift</code> split at round 1000.</li>
+    <li><code>paired_…_difference</code>: the per-shopper differences. Negative = the first policy had less regret. An interval that doesn't include 0 means a real difference.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<!-- 10. CODE -->
+<section class="band alt" id="code"><div class="wrap">
+ <h2>Where each idea lives in the code</h2>
+ <figure>
+  <svg class="dia" viewBox="0 0 860 150" role="img" aria-label="Pipeline: make phase1 reads the config, runs the experiments into results, and the plot script turns results into figures.">
+   <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+   <g font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="0" y="40" width="150" height="60" rx="8" fill="none" stroke="currentColor"/><text x="75" y="66">configs/</text><text x="75" y="84">phase1.yaml</text>
+    <line x1="150" y1="70" x2="218" y2="70" stroke="currentColor" marker-end="url(#ar4)"/><text x="184" y="62">read by</text>
+    <rect x="220" y="40" width="170" height="60" rx="8" fill="none" stroke="var(--acc)" stroke-width="2"/><text x="305" y="66">run_phase1.py</text><text x="305" y="84" class="mut">catalog, shoppers, policies</text>
+    <line x1="390" y1="70" x2="458" y2="70" stroke="currentColor" marker-end="url(#ar4)"/><text x="424" y="62">writes</text>
+    <rect x="460" y="40" width="160" height="60" rx="8" fill="none" stroke="currentColor"/><text x="540" y="66">results/phase1/</text><text x="540" y="84">npz + json</text>
+    <line x1="620" y1="70" x2="688" y2="70" stroke="currentColor" marker-end="url(#ar4)"/><text x="654" y="62">read by</text>
+    <rect x="690" y="40" width="170" height="60" rx="8" fill="none" stroke="currentColor"/><text x="775" y="66">plot_phase1.py</text><text x="775" y="84">→ figures/phase1/</text>
+    <text x="430" y="130">make phase1 runs all of this (about 3 minutes); make phase1-plots redraws only the figures</text>
+   </g>
+  </svg>
+ </figure>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>File (in shoprl/bandits/)</th><th>What it does</th><th>Concept on this page</th></tr></thead>
+  <tbody id="codemap"></tbody>
+ </table></div>
+ <h3>The heart of it: the round loop</h3>
+ <button class="copy" data-copy="code2">Copy</button>
+ <pre><code id="code2">for t in range(T):
+    X = X_all[env.candidates[t]]       # features of this round's 20 candidates
+    i = policy.select(X)               # the policy sees only candidate features
+
+    shopper = env.shopper_at(t)        # (changes at round 1000 in the drift runs)
+    means = shopper.expected_reward(X) # environment side only: true values, for scoring
+    r, liked = shopper.feedback(X[i], env.gaussian[t], env.uniform[t])
+    policy.update(X[i], r)             # the policy sees only the observed reward
+
+    regret[t] = means.max() - means[i] # what we lost this round</code></pre>
+ <p class="small mut">From <code>simulate.py</code>, trimmed. <code>env.gaussian[t]</code> and <code>env.uniform[t]</code> are the noise drawn up front, so every policy gets the same noise (common random numbers).</p>
+</div></section>
+
+<!-- 11. GLOSSARY -->
+<section class="band" id="glossary"><div class="wrap">
+ <h2>Glossary</h2>
+ <dl id="gloss"></dl>
+</div></section>
+
+<!-- 12. QUIZ -->
+<section class="band alt" id="quiz"><div class="wrap">
+ <h2>Check yourself before Phase 2</h2>
+ <p class="lede">If you can answer these in your own words, you have Phase 1. Click to reveal an answer.</p>
+ <div id="qs"></div>
+</div></section>
+
+<!-- 13. READING -->
+<section class="band" id="reading"><div class="wrap">
+ <h2>Six readings, in the order to read them</h2>
+ <p class="lede">The first two are enough to feel solid. The rest deepen one idea each.</p>
+ <div class="reads" id="reads"></div>
+ <p class="small mut" style="margin-top:1.6em">This page and the project code were written with an AI coding tool (Claude Code). All results come from the real runs in the repository.</p>
+</div></section>
+
+<script src="sim.js"></script>
+<script>
+{
+// ---------- static content rendered from arrays ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// one-hot picture of product #124
+const groups = [
+  ['category', 6, 2], ['color', 8, 5], ['style', 5, 1], ['fit', 3, 0], ['brand', 12, 11], ['price', 1, -1],
+];
+$('oh').innerHTML = groups.map(([n, k, on]) =>
+  `<div class="ohg"><span>${n} (${k})</span><div class="ohc">${Array.from({ length: k }, (_, i) =>
+    n === 'price' ? '<i class="on" style="width:40px">+1.36</i>' : `<i class="${i === on ? 'on' : ''}">${i === on ? 1 : ''}</i>`).join('')}</div></div>`).join('');
+
+// value bars
+function bars(el, rows, max) {
+  el.innerHTML = rows.map(([lab, v, col, extra]) =>
+    `<div class="bar"><span>${lab}</span><div class="t"><i style="width:${(100 * v) / max}%;background:${col}"></i>${extra || ''}</div><span class="v">${v.toFixed(1)}</span></div>`).join('');
+}
+const hatch = (from, w) => `<i style="left:${from}%;width:${w}%;background:repeating-linear-gradient(45deg,var(--ucb) 0 3px,transparent 3px 6px);border:1px solid var(--ucb)"></i>`;
+$('ucbbars').innerHTML = [['A', 1.2, 0.1], ['B', 1.0, 0.2], ['C', 0.6, 0.9]].map(([n, e, u]) =>
+  `<div class="bar"><span>item ${n}</span><div class="t"><i style="width:${(e / 1.6) * 100}%;background:var(--acc)"></i>${hatch((e / 1.6) * 100, (u / 1.6) * 100)}</div><span class="v">${(e + u).toFixed(1)}</span></div>`).join('')
+  + '<p class="small mut" style="margin:4px 0 0">Solid: estimate. Hatched: bonus α·uncertainty. Number: the UCB score.</p>';
+bars($('regbars'), [
+  ['item 1', 1.1, 'var(--rule)'], ['item 2 (best)', 2.4, 'var(--true)'], ['item 3', 0.4, 'var(--rule)'],
+  ['item 4 (picked)', 1.9, 'var(--acc)'], ['item 5', 1.5, 'var(--rule)'],
+], 2.6);
+
+// code map
+const files = [
+  ['catalog.py', 'Builds the 2,000 synthetic products and their 35-number feature vectors.', '<a href="#features">Products as numbers</a>'],
+  ['shoppers.py', 'Draws a hidden taste θ*, turns utility into a noisy score (a) or like/dislike (b), and makes the taste change for the drift runs.', '<a href="#shopper">The shopper</a>'],
+  ['policies.py', 'Random, Greedy, LinUCB, Thompson, plus the shared ridge model (A, b, θ̂, uncertainty, sampling).', '<a href="#model">Shared model</a>, <a href="#policies">Policies</a>'],
+  ['simulate.py', 'Draws all randomness for a seed up front, then runs the select → reward → update loop and records regret.', '<a href="#round">One round</a>, <a href="#measure">Measuring</a>'],
+  ['stats.py', 'The 95% confidence interval across seeds.', '<a href="#measure">Measuring</a>'],
+  ['run_phase1.py', 'Reads the config, runs every experiment × seed × policy, and saves config.json, runs.npz and summary.json.', '<a href="#results">Results</a>'],
+  ['plot_phase1.py', 'Draws every figure from saved results.', '<a href="#results">Results</a>'],
+  ['../../tests/test_bandits.py', '17 tests: maths against closed-form answers, the wall, a cheating "oracle" that must have zero regret, CI coverage, reproducibility.', '<a href="#round">The wall</a>'],
+];
+$('codemap').innerHTML = files.map(([f, w, c]) => `<tr><td><code>${f}</code></td><td>${w}</td><td>${c}</td></tr>`).join('');
+
+// glossary
+const gloss = [
+  ['Agent / policy', 'The decision-maker. A policy is its rule for choosing an action given what it has seen.'],
+  ['Action / arm', 'What the agent chooses. Here: which of the 20 products to recommend.'],
+  ['Reward', 'The number the agent gets back. Here: a noisy score (shopper a) or 1/0 for like/dislike (shopper b).'],
+  ['Environment', 'Everything outside the agent: the catalog, the shopper and the randomness. It holds the hidden truth.'],
+  ['Bandit', 'RL where every decision is one step and the reward comes immediately. No delayed consequences.'],
+  ['Contextual bandit', 'A bandit where each option comes with features, so the agent can generalise between similar options.'],
+  ['Feature vector x', 'A product written as 35 numbers (one-hot attributes and standardised log price).'],
+  ['One-hot encoding', 'One slot per possible value of an attribute; 1 for the value that applies, 0 for the rest.'],
+  ['Taste vector θ*', "The shopper's hidden weights, one per feature. Utility = θ*·x."],
+  ['θ̂ ("theta hat")', 'The policy\'s current estimate of θ*. Hats usually mean "estimated from data".'],
+  ['Dot product a·b', 'Multiply matching entries and add them up. It measures how much two vectors point the same way.'],
+  ['Sigmoid', 'The S-shaped function 1/(1+e^−z) that turns any number into a probability between 0 and 1.'],
+  ['Ridge regression', 'Least-squares fitting with a pull towards zero (λ). Gives θ̂ = A⁻¹b.'],
+  ['Prior', 'What you believe before seeing data. λI says "all weights are probably smallish, centred on 0".'],
+  ['Posterior', 'Your belief after seeing data: here a bell curve with centre θ̂ and spread σ²A⁻¹.'],
+  ['Uncertainty width', '√(xᵀA⁻¹x): how unsure the model is about the score of product x. Big for unfamiliar products.'],
+  ['Exploration / exploitation', 'Trying options to learn about them, versus picking what currently looks best.'],
+  ['Greedy', 'Always pick the highest estimate. No deliberate exploration.'],
+  ['UCB / LinUCB', 'Upper confidence bound: pick the highest "estimate + α × uncertainty". Optimism makes it explore.'],
+  ['Thompson sampling', 'Draw one plausible taste from the posterior and act on it. Explores in proportion to the chance of being best.'],
+  ['argmax', 'The input that gives the largest value: "which item scores highest".'],
+  ['Regret', '(true value of the best candidate) − (true value of the chosen one). 0 means a perfect pick.'],
+  ['Cumulative regret', 'Regret summed over rounds. A straight line means not learning; bending flat means learning.'],
+  ['Seed', 'The starting number of a random generator. Same seed, same draws, so the run is exactly repeatable.'],
+  ['95% confidence interval', 'A range built so that, over many repeats of the experiment, 95% of such ranges contain the true average.'],
+  ['Common random numbers / paired comparison', 'Give every policy the same random draws, then compare them seed by seed. That removes shopper-to-shopper noise.'],
+  ['Misspecified model', 'A model whose shape doesn\'t match reality (here: linear model, like/dislike shopper). It can still work well.'],
+  ['Drift / non-stationarity', 'The thing being learned changes over time (here: the taste changes at round 1000).'],
+  ['Cholesky decomposition', 'Writing a matrix A as L·Lᵀ with L triangular. A faster, more accurate way to "divide by A".'],
+];
+$('gloss').innerHTML = gloss.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('');
+
+// quiz
+const qs = [
+  ['Why is Phase 1 a "bandit" and not full RL?', 'Each decision is a single step and its reward comes immediately. Nothing the policy does now changes the situation in a later round, and no reward is delayed. Full RL (Phase 2) has multi-step episodes where early actions affect later states and the reward may only come at the end.'],
+  ['The policy picks item 7 and gets reward 1.3. What does it NOT learn?', 'How the shopper would have reacted to the other 19 items. That missing information is why exploration is needed at all, and why this is harder than supervised learning.'],
+  ['What do A and b store, and what is θ̂?', 'A = λI + Σ x xᵀ is the evidence: which features have been shown, and together with what. b = Σ r x is reward-weighted features. θ̂ = A⁻¹b is the least-squares estimate of the taste, pulled slightly towards 0 by λ.'],
+  ['A product is from a brand the policy has never shown. Is its uncertainty width big or small? What does LinUCB do with that?', 'Big, because A has little evidence in that brand\'s direction, so xᵀA⁻¹x is large. LinUCB adds α × that width as a bonus, so it is more likely to try the item. If the item disappoints, the width shrinks and so does the bonus.'],
+  ['In one sentence each: how do greedy, LinUCB and Thompson choose?', 'Greedy: highest estimate. LinUCB: highest estimate + bonus for uncertainty. Thompson: draw one plausible taste from the belief and pick that taste\'s favourite.'],
+  ['Why do we measure regret with the true expected values instead of the rewards the shopper actually gave?', 'Observed rewards include noise, so a bad decision can get lucky. Expected values measure the quality of the decision itself, which is what we want to compare.'],
+  ['With fresh random candidates, greedy matched LinUCB. Why? And why did it fail with a fixed set of items?', 'Fresh random candidates expose greedy to many different attributes anyway: the environment explores for it. With the same items every round there\'s no such variety. Greedy keeps picking its early favourite, never learns about the others, and on some shoppers stays stuck forever.'],
+  ['Thompson with v = 3 had regret 681; with v = 0.1, 132. What does that tell you?', 'Over-exploring has a real cost: every exploratory pick is a likely worse recommendation. When the environment already provides variety, extra exploration is pure cost. The right amount of exploration depends on the setting.'],
+  ['LinUCB and greedy intervals were 132 ± 9 and 124 ± 8. Why look at the paired difference, and what was it?', 'Both are noisy mostly because shoppers differ in difficulty. Pairing (same shopper and draws for both) cancels that, giving +8 [−1, +17]: the interval includes 0, so no real difference.'],
+  ['After the taste changed, why didn\'t the uncertainty bonus help the policies re-explore?', 'After 1,000 rounds, A is large and A⁻¹ small, so the model is confident, just confidently wrong. Its bonus is tiny. It needs to forget old data (discounting or a sliding window) to adapt quickly.'],
+];
+$('qs').innerHTML = qs.map(([q, a], i) => `<details id="q${i + 1}"><summary>${i + 1}. ${q}</summary><p>${a}</p></details>`).join('');
+
+// reading list
+const reads = [
+  ['Start here (about 30 min, very visual)', 'The Multi-Armed Bandit Problem and Its Solutions', 'Lilian Weng, blog post', 'https://lilianweng.github.io/posts/2018-01-23-multi-armed-bandit/', 'Clear diagrams of ε-greedy, UCB and Thompson sampling on the simplest bandit, with plots. The intuition behind everything on this page, without features.'],
+  ['The classic textbook, Chapter 2 only', 'Reinforcement Learning: An Introduction (Sutton & Barto), Ch. 2 "Multi-armed Bandits"', 'free PDF', 'http://incompleteideas.net/book/RLbook2020.pdf', 'The standard first course in RL. Chapter 2 is gentle and builds exploration vs exploitation from scratch. Skim Chapter 1 for the full-RL picture you will need in Phase 2.'],
+  ['Thompson sampling, properly', 'A Tutorial on Thompson Sampling (Russo, Van Roy, Kazerouni, Osband, Wen)', 'arXiv tutorial', 'https://arxiv.org/abs/1707.02038', 'Read sections 1–4. Its pictures of beliefs narrowing as data arrives are the best explanation of "act on a plausible guess", and it covers when Thompson is a bad idea.'],
+  ['Where LinUCB comes from', 'A Contextual-Bandit Approach to Personalized News Article Recommendation (Li, Chu, Langford, Schapire, 2010)', 'paper, Yahoo! news', 'https://arxiv.org/abs/1003.0146', 'Read sections 1–3. Their Algorithm 1 keeps one model per article; ours keeps one shared taste over product features, but the estimate + α·uncertainty rule is the same. A real recommender, so a good resume reference.'],
+  ['Why our greedy surprise happened', 'Mostly Exploration-Free Algorithms for Contextual Bandits (Bastani, Bayati, Khosravi)', 'paper, Management Science 2021', 'https://arxiv.org/abs/1704.09011', 'Read the abstract and introduction only. It explains when diverse contexts make greedy work, which is exactly our results 2 and 3.'],
+  ['Optional, for depth later', 'Bandit Algorithms (Lattimore & Szepesvári)', 'free book PDF', 'https://tor-lattimore.com/downloads/book/book.pdf', 'The rigorous reference. Chapters 19–20 (linear bandits and the confidence ellipsoid you saw in the demo) and 36 (Thompson sampling). Come back here when the intuition feels solid.'],
+];
+$('reads').innerHTML = reads.map(([tag, t, kind, url, why]) =>
+  `<div class="box"><div class="tag">${tag}</div><h3><a href="${url}">${t}</a></h3><div class="tag">${kind}</div><p class="small" style="margin-bottom:0">${why}</p></div>`).join('');
+
+// copy buttons
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+  catch (e) { b.textContent = 'Select and copy'; }
+  setTimeout(() => (b.textContent = 'Copy'), 1500);
+}));
+
+// ---------- sigmoid figure ----------
+{
+  const svg = $('sig'), W = 460, H = 230, x0 = 40, x1 = 440, y0 = 200, y1 = 16;
+  const sx = (z) => x0 + ((z + 6) / 12) * (x1 - x0), sy = (p) => y0 - p * (y0 - y1);
+  const sig = (z) => 1 / (1 + Math.exp(-z));
+  const pts = Array.from({ length: 121 }, (_, i) => { const z = -6 + i * 0.1; return `${sx(z).toFixed(1)},${sy(sig(z)).toFixed(1)}`; }).join(' ');
+  const mark = (p, lab, anchor, dx) => { const z = Math.log(p / (1 - p)); return `<line x1="${sx(z)}" y1="${y0}" x2="${sx(z)}" y2="${sy(p)}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/><circle cx="${sx(z)}" cy="${sy(p)}" r="5" fill="var(--acc)"/><text x="${sx(z) + dx}" y="${sy(p) - 8}" font-size="12.5" fill="currentColor" text-anchor="${anchor}">${lab}</text>`; };
+  svg.innerHTML = `<g font-size="12" fill="currentColor">
+    <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="currentColor" opacity=".4"/>
+    <line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="currentColor" opacity=".4"/>
+    <text x="${x0 - 6}" y="${sy(1) + 4}" text-anchor="end">1</text><text x="${x0 - 6}" y="${sy(0.5) + 4}" text-anchor="end">0.5</text><text x="${x0 - 6}" y="${y0 + 4}" text-anchor="end">0</text>
+    <text x="${(x0 + x1) / 2}" y="${H - 4}" text-anchor="middle">utility μ  (−6 … +6)</text>
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+    ${mark(0.28, 'random item: 28%', 'end', -8)}${mark(0.77, 'best of 20: 77%', 'end', -8)}</g>`;
+}
+
+// ---------- interactive demo ----------
+const S = window.Sim;
+const COL = { random: 'var(--rnd)', greedy: 'var(--gre)', linucb: 'var(--ucb)', thompson: 'var(--ts)' };
+const st = { kind: 'linucb', fixed: false, reveal: false, seed: 1, t: 0, cum: 0, hits: 0, last: null };
+let world, L, timer = null;
+const PX = 100, OFF = 2.2; // 100 px per unit, plane spans -2.2..2.2
+const px = (v) => (v + OFF) * PX, py = (v) => (OFF - v) * PX;
+
+function reset() {
+  world = S.makeWorld(st.seed, 4000, st.fixed);
+  L = S.makeLearner(st.kind, st.seed);
+  st.t = 0; st.cum = 0; st.hits = 0; st.last = null;
+}
+function step() {
+  if (st.t >= world.T) return;
+  const res = S.step(world, L, st.t);
+  st.cum += res.regret; st.hits += res.i === res.best ? 1 : 0;
+  st.last = res; st.t++;
+}
+function arrow(v, col, dash, w) {
+  return `<line x1="${px(0)}" y1="${py(0)}" x2="${px(v[0])}" y2="${py(v[1])}" stroke="${col}" stroke-width="${w || 3}" ${dash ? `stroke-dasharray="${dash}"` : ''} marker-end="url(#h-${col.replace(/\W/g, '')})"/>`;
+}
+function draw() {
+  const svg = $('plane');
+  const shown = st.last ? world.cand[st.t - 1] : world.cand[0];
+  const Ainv = S.inv2(L.A);
+  // 2-sd ellipse of the belief Normal(θ̂, σ² A⁻¹): eigen-decomposition of the 2x2 covariance
+  const a = Ainv[0][0], b = Ainv[0][1], c = Ainv[1][1];
+  const m = (a + c) / 2, d = Math.sqrt(((a - c) / 2) ** 2 + b * b);
+  const r1 = 2 * Math.sqrt(m + d) * PX, r2 = 2 * Math.sqrt(Math.max(m - d, 1e-9)) * PX;
+  const ang = (0.5 * Math.atan2(2 * b, a - c) * 180) / Math.PI;
+  const mk = (col) => `<marker id="h-${col.replace(/\W/g, '')}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker>`;
+  const grid = [-2, -1, 0, 1, 2].map((g) => `<line x1="${px(g)}" y1="0" x2="${px(g)}" y2="440" stroke="currentColor" opacity="${g ? 0.07 : 0.25}"/><line x1="0" y1="${py(g)}" x2="440" y2="${py(g)}" stroke="currentColor" opacity="${g ? 0.07 : 0.25}"/>`).join('');
+  const best = st.last ? st.last.best : -1, chosen = st.last ? st.last.i : -1;
+  const items = shown.map((x, i) => {
+    const isC = i === chosen, isB = st.reveal && i === best;
+    return `<g>${isB ? `<circle cx="${px(x[0])}" cy="${py(x[1])}" r="17" fill="none" stroke="var(--true)" stroke-width="2.5"/>` : ''}
+      <circle cx="${px(x[0])}" cy="${py(x[1])}" r="12" fill="${isC ? 'currentColor' : 'var(--bg)'}" stroke="currentColor" stroke-width="1.5"/>
+      <text x="${px(x[0])}" y="${py(x[1]) + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="${isC ? 'var(--bg)' : 'currentColor'}">${i + 1}</text></g>`;
+  }).join('');
+  svg.innerHTML = `<defs>${mk('var(--acc)')}${mk('var(--ts)')}${mk('var(--true)')}<clipPath id="clip"><rect width="440" height="440" rx="12"/></clipPath></defs>
+    <g clip-path="url(#clip)" style="color:var(--ink)">${grid}
+    <text x="432" y="${py(0) - 6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">formal →</text>
+    <text x="8" y="${py(0) - 6}" font-size="12" fill="currentColor" opacity=".7">← casual</text>
+    <text x="${px(0) + 6}" y="16" font-size="12" fill="currentColor" opacity=".7">bold ↑</text>
+    <text x="${px(0) + 6}" y="432" font-size="12" fill="currentColor" opacity=".7">muted ↓</text>
+    ${st.kind !== 'random' ? `<ellipse cx="${px(L.th[0])}" cy="${py(L.th[1])}" rx="${r1}" ry="${r2}" transform="rotate(${-ang} ${px(L.th[0])} ${py(L.th[1])})" fill="var(--acc)" fill-opacity=".07" stroke="var(--acc)" stroke-dasharray="2 4" stroke-width="1.5"/>` : ''}
+    ${items}
+    ${st.reveal ? arrow(world.theta, 'var(--true)', '', 3) : ''}
+    ${st.kind === 'thompson' && L.sample && st.last ? arrow(L.sample, 'var(--ts)', '6 4', 2.5) : ''}
+    ${st.kind !== 'random' ? arrow(L.th, 'var(--acc)', '', 3.5) : ''}
+    </g>`;
+
+  // scoreboard: what the policy saw when it chose
+  const sc = st.last ? L.scores : shown.map(() => 0), bo = st.last ? L.bonus : shown.map(() => 0);
+  const K = 2.6; // value range shown: -2.6 .. +2.6 maps to 0..100%
+  const pct = (v) => Math.max(0, Math.min(100, 50 + (v / K) * 50));
+  $('sb').innerHTML = shown.map((x, i) => {
+    const s = sc[i], bnz = bo[i], tv = world.theta[0] * x[0] + world.theta[1] * x[1];
+    const l = Math.min(pct(0), pct(s)), w = Math.abs(pct(s) - pct(0));
+    const bon = bnz > 0 ? `<i class="bon" style="left:${pct(s)}%;width:${Math.max(0, pct(s + bnz) - pct(s))}%"></i>` : '';
+    return `<div class="sbr ${i === chosen ? 'ch' : ''}"><span class="lab">${i + 1}</span><div class="sbt"><i class="mid"></i>${st.last && st.kind !== 'random' ? `<i class="est" style="left:${l}%;width:${w}%;background:${st.kind === 'thompson' ? 'var(--ts)' : 'var(--acc)'}"></i>` : ''}${bon}${st.reveal ? `<i class="tru" style="left:calc(${pct(tv)}% - 1px)"></i>` : ''}</div></div>`;
+  }).join('');
+
+  $('s-t').textContent = st.t;
+  $('s-r').textContent = st.last ? st.last.reward.toFixed(2) : '–';
+  $('s-reg').textContent = st.cum.toFixed(1);
+  $('s-hit').textContent = st.t ? `${Math.round((100 * st.hits) / st.t)}%` : '–';
+
+  const names = { random: 'Random', greedy: 'Greedy', linucb: 'LinUCB', thompson: 'Thompson' };
+  let n;
+  if (!st.last) n = 'Round 0: the model knows nothing, θ̂ = 0, and the uncertainty circle is huge. Press "Step 1 round".';
+  else {
+    const r = st.last;
+    n = `${names[st.kind]} picked item ${r.i + 1}. ` + (r.i === r.best ? 'That was the best item (regret 0). ' : `The best was item ${r.best + 1}; regret this round ${r.regret.toFixed(2)}. `);
+    if (st.kind === 'linucb') {
+      const tot = L.scores.map((v, j) => v + L.bonus[j]), i = r.i;
+      const top = (a) => a.indexOf(Math.max(...a));
+      const ru = top(tot.map((v, j) => (j === i ? -Infinity : v)));
+      n += `Its score: estimate ${L.scores[i].toFixed(2)} + bonus ${L.bonus[i].toFixed(2)} = ${tot[i].toFixed(2)}; runner-up item ${ru + 1} had ${tot[ru].toFixed(2)}. `;
+      if (top(L.bonus) === i && top(L.scores) !== i) n += 'It won on its bonus: exploring an uncertain direction.';
+      else if (top(L.scores) === i && top(L.bonus) !== i) n += 'It won on its estimate (solid bar), not its bonus: exploiting what it has learned.';
+      else if (top(L.scores) === i) n += 'It had both the best estimate and the biggest bonus.';
+      else n += 'Neither its estimate nor its bonus was the biggest, but their sum was.';
+    }
+    else if (st.kind === 'thompson') n += 'The dashed green arrow is the taste it imagined this round; it ranked items by that.';
+    else if (st.kind === 'greedy') n += 'It ranked purely by the blue arrow, θ̂, and ignores how wide the ellipse is.';
+    else n += 'Random learns nothing, so there is no belief to draw.';
+  }
+  $('narr').textContent = n;
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; $('b-play').textContent = 'Play'; } }
+document.querySelectorAll('input[name=pol]').forEach((r) => r.addEventListener('change', () => { stop(); st.kind = r.value; reset(); draw(); }));
+document.querySelectorAll('input[name=cand]').forEach((r) => r.addEventListener('change', () => { stop(); st.fixed = r.value === 'fixed'; reset(); draw(); }));
+$('reveal').addEventListener('change', (e) => { st.reveal = e.target.checked; draw(); });
+$('b-step').addEventListener('click', () => { stop(); step(); draw(); });
+$('b-50').addEventListener('click', () => { stop(); for (let i = 0; i < 50; i++) step(); draw(); });
+$('b-new').addEventListener('click', () => { stop(); st.seed++; reset(); draw(); });
+$('b-play').addEventListener('click', () => {
+  if (timer) return stop();
+  $('b-play').textContent = 'Pause';
+  timer = setInterval(() => { step(); draw(); }, 280);
+});
+
+// ---------- race chart ----------
+let raceFixed = false, raceData = {};
+function drawRace() {
+  const svg = $('race'), W = Math.max(300, svg.clientWidth || 600), H = 280;
+  const key = raceFixed ? 'fixed' : 'fresh';
+  raceData[key] = raceData[key] || S.race(40, 400, raceFixed);
+  const { curves, finals } = raceData[key];
+  const kinds = ['greedy', 'linucb', 'thompson'], names = { greedy: 'Greedy', linucb: 'LinUCB', thompson: 'Thompson' };
+  const ymax = Math.max(...kinds.map((k) => curves[k][399])) * 1.1;
+  const l = 44, r = 86, t = 14, b = 34;
+  const X = (i) => l + (i / 399) * (W - l - r), Y = (v) => H - b - (v / ymax) * (H - t - b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * ymax));
+  let out = ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".1"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${v}</text>`).join('');
+  out += [0, 100, 200, 300, 400].map((v) => `<text x="${X(Math.min(v, 399))}" y="${H - b + 18}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${v}</text>`).join('');
+  out += `<text x="${(l + W - r) / 2}" y="${H - 2}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">round</text>`;
+  const ends = [];
+  for (const k of kinds) {
+    const c = curves[k];
+    const d = Array.from({ length: 80 }, (_, j) => { const i = Math.min(399, j * 5 + 4); return `${X(i).toFixed(1)},${Y(c[i]).toFixed(1)}`; }).join(' ');
+    out += `<polyline points="${X(0)},${Y(0)} ${d}" fill="none" stroke="${COL[k]}" stroke-width="2.5"/>`;
+    ends.push([Y(c[399]), names[k]]);
+  }
+  ends.sort((p, q) => p[0] - q[0]);
+  for (let i = 1; i < ends.length; i++) ends[i][0] = Math.max(ends[i][0], ends[i - 1][0] + 15);
+  out += ends.map(([y, n]) => `<text x="${W - r + 6}" y="${y + 4}" font-size="12.5" fill="currentColor">${n}</text>`).join('');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<g style="color:var(--ink)">${out}</g>`;
+  const worst = (k) => Math.max(...finals[k]).toFixed(0), mean = (k) => (finals[k].reduce((p, q) => p + q, 0) / finals[k].length).toFixed(1);
+  $('racenote').textContent = kinds.map((k) => `${names[k]}: average ${mean(k)}, worst shopper ${worst(k)}`).join(' · ') + ` · Random: average ${mean('random')}.`
+    + (raceFixed ? ' Greedy\'s worst shopper is about as bad as random: it got stuck.' : ' With fresh items, greedy is as good as the explorers.');
+}
+document.querySelectorAll('input[name=rc]').forEach((r) => r.addEventListener('change', () => { raceFixed = r.value === 'fixed'; drawRace(); }));
+const raceObs = new ResizeObserver(() => drawRace());
+raceObs.observe($('race'));
+
+// ---------- keep demo state across page reloads of a new version ----------
+function start(data) {
+  if (data && data.kind) {
+    Object.assign(st, { kind: data.kind, fixed: !!data.fixed, reveal: !!data.reveal, seed: data.seed || 1 });
+    $('p-' + st.kind).checked = true; $(st.fixed ? 'c-fixed' : 'c-fresh').checked = true; $('reveal').checked = st.reveal;
+  }
+  reset();
+  const n = Math.min((data && data.t) || 0, 3000);
+  for (let i = 0; i < n; i++) step();
+  draw();
+}
+window.claude?.hot?.snapshot?.(() => ({ kind: st.kind, fixed: st.fixed, reveal: st.reveal, seed: st.seed, t: st.t }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
