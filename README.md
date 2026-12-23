@@ -69,7 +69,7 @@ python scripts/kaggle.py fetch shoprl-eval-grpo results/phase2/_download
   evaluation and plots.
 - Config: [configs/phase2.yaml](configs/phase2.yaml). Every run saves its config, seed and a code fingerprint.
 - Beginner's explainer with a replay of real episodes and a toy simulator: [docs/phase2/index.html](docs/phase2/index.html) (open it in a browser)
-- Trained LoRA adapters (the weights training produced, 34 MB each) are not in git. Logs, configs and eval results are, so every table and plot rebuilds without them. To re-evaluate a trained agent, download its adapter into `results/phase2/train_<algo>/ckpt/adapter/` (Hugging Face link to be added).
+- Trained LoRA adapters (the weights training produced, 34 MB each) are not in git. Logs, configs and eval results are, so every table and plot rebuilds without them. To re-evaluate a trained agent, download its adapter into `results/phase2/train_<algo>/ckpt/adapter/` from [huggingface.co/nkkaushal/shoprl-webshop-adapters](https://huggingface.co/nkkaushal/shoprl-webshop-adapters) (folders `grpo-seed0`, `reinforce-seed0`; private for now).
 
 **Headline results** (194 held-out test tasks, max 6 steps per task; mean ± 95% CI, over tasks for
 baselines and over 3 training seeds for RL):
