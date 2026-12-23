@@ -168,3 +168,137 @@ They aren't built (scope), but they're an obvious next step.
   primary metric there.
 - We used linear models on the 0/1 logistic shopper. A logistic Thompson sampler would be the
   principled choice; we didn't build it, to stay in scope.
+
+## Phase 2: A multi-step shopping agent (WebShop + a small language model)
+
+### The problem in one paragraph
+In Phase 1 the agent made one choice and got feedback right away. Here it has to take a sequence
+of actions (search, open a product, choose options, buy) and only finds out at the very end
+whether the purchase was good. There is one number for the whole episode, and nothing tells the
+agent which of its steps earned it. That's the **delayed reward / credit assignment** problem.
+
+### The environment
+- **WebShop** (Yao et al., 2022, MIT licence) with its small catalog: 1,000 real Amazon products.
+  Our text version lives in `shoprl/webshop/`.
+- **Pages:** search → results (10 per page) → product (options like size and colour) → bought.
+  **Actions:** `search[query]` and `click[button]`. At most **6 steps** per task, which is enough
+  for the longest task (search + open + 3 options + buy). Running out of steps gives reward 0.
+- **Tasks:** WebShop's template instructions (e.g. "i need a navy t-shirt in large, price lower
+  than 30.00 dollars"). There are 6,910 tasks over 415 products. Products, not tasks, are split
+  into train (265) / validation (50) / test (100), so test products are never seen in training.
+  Evaluation uses fixed lists: 104 validation and 194 test tasks.
+- **Reward (WebShop's code, copied verbatim)** is only given on purchase:
+  `r = r_type × (matched attributes + matched options + price ok) / (n_attributes + n_options + 1)`.
+  `r_type` is about 0 if you bought the wrong kind of product. "Success" means `r = 1`. A perfect
+  purchase scores 1 on 97.7% of tasks; the rest hit quirks in WebShop's text matching.
+- **Search:** WebShop uses Lucene's BM25 (Java). We reimplemented BM25 in Python. It scores a
+  product higher when it contains the query's **rare** words, gives diminishing returns for
+  repeats (k1 = 0.9), and doesn't reward long descriptions just for being long (b = 0.4).
+
+### The policy
+A **policy** maps what the agent sees to an action. Ours is a language model: we format the page,
+the instruction, the previous actions and the valid buttons as a chat
+([prompts.py](shoprl/agent/prompts.py)). Qwen2.5-Instruct writes a reply and we take the first
+`search[...]` or `click[...]` in it. The model **samples** its reply token by token, so the policy
+is random, and we can compute how likely any reply was:
+
+    log π(reply | page) = Σ over the reply's tokens  log P(token | page, earlier tokens)
+
+Training changes those probabilities. We don't change the model's 500M weights; we add **LoRA**
+adapters, small low-rank matrices (rank 16) next to each weight matrix, and train only those
+(about 1.8% of the size).
+
+### The learning rule: policy gradient
+We want to raise the expected reward J = E[R]. The **policy gradient theorem** (the
+"log-derivative trick") says
+
+    ∇J = E[ (R − b) · Σ_t ∇ log π(a_t | s_t) ]
+
+In words: play episodes, then nudge up the probability of every action in episodes that did
+**better than b**, and nudge down the actions in episodes that did worse. Any b that doesn't depend on
+the episode's own actions keeps the estimate unbiased. A good b makes it much less noisy. `R − b`
+is called the **advantage**.
+
+- **REINFORCE with a baseline:** b = a running average of recent rewards (decay 0.9), updated
+  *after* each batch so an episode is never compared with an average that includes itself.
+- **GRPO:** play the **same task G = 4 times**, and compare each try with its siblings:
+  `A = (R − mean of the 4) / (std of the 4)`. The comparison controls for how hard the task is.
+  If all 4 tries score the same, A = 0 and the task teaches nothing. We take one gradient step
+  per batch, so GRPO's ratio clipping never activates, and we use no KL penalty (β = 0). That
+  makes this "group-normalised REINFORCE", which is the core of GRPO.
+- **Credit assignment:** with a single end-of-episode reward, every step of the episode gets the
+  same advantage. Over many episodes, steps that reliably precede good outcomes get pushed up
+  more than steps that don't.
+
+Implementation ([train_pg.py](shoprl/agent/train_pg.py)): each iteration plays 32 episodes at
+temperature 1 (GRPO: 8 tasks × 4), computes advantages, and minimises
+`−Σ A · log π(reply)` / 32 with AdamW (lr 5e-5, gradient clipped to norm 1). That's 125
+iterations, or 4,000 episodes, per method. Same seed, same budget, same everything else.
+
+### Design choices and deviations from WebShop (and why)
+- **Synthetic goals only.** Just 13 of WebShop's human-written instructions match the 1,000-product
+  catalog. Template instructions are easier, which is partly why the scripted agent does so well.
+- **Seeded randomness everywhere** (prices, goals, splits). WebShop's original is unseeded.
+- **Python BM25 instead of Lucene:** there's no Java on the dev machine. Rankings will differ slightly
+  from the paper's.
+- **Qwen2.5-0.5B for training, not 1.5B.** RL can only strengthen behaviour the model already
+  shows sometimes. Sampling at temperature 1, the 1.5B model bought something in 4% of episodes and
+  the 0.5B model in 29%. With 1.5B, almost every reward would be 0.
+- **Learning rate 5e-5** was a single educated guess, not tuned. AdamW rescales each update by
+  the gradient's typical size, so GRPO's larger advantages don't mean larger steps.
+- **Data source:** WebShop's Google Drive links are dead. We used a Hugging Face mirror, with
+  SHA-256 checked against two other mirrors.
+
+### Results (194 held-out test tasks; mean ± 95% CI: over tasks for baselines, over 3 training seeds for RL)
+| Agent | Success | Reward | Steps |
+|---|---|---|---|
+| Random (valid clicks) | 0.2% ± 0.3 | 0.03 ± 0.01 | 5.8 |
+| Prompted 1.5B | 0% | 0.00 | 6.0 |
+| Prompted 0.5B | 1.0% ± 1.4 | 0.06 ± 0.03 | 5.5 |
+| REINFORCE 0.5B (3 seeds) | 10.0% ± 6.6 | 0.53 ± 0.11 | 3.0 |
+| GRPO 0.5B (3 seeds) | 11.2% ± 0.7 | 0.56 ± 0.06 | 3.0 |
+| Scripted rules | 56.7% ± 7.0 | 0.74 ± 0.05 | 4.0 |
+
+1. **RL works, up to a point.** Reward went from 0.06 to about 0.53. The untrained model's main
+   failure was never clicking "buy now"; both methods fixed that within about 25 iterations, and
+   invalid actions dropped from 3.4 per episode to about 0.
+2. **GRPO learned faster and more reliably; the final score is about the same.** With 3 seeds each:
+   - GRPO's training reward (10-iteration average) passed 0.4 after **10 / 14 / 16** iterations;
+     REINFORCE needed **66 / 89 / 80**, so roughly 5–6 times more experience.
+   - Measured greedily on validation, the gap is smaller. At iteration 25 validation reward was
+     0.52 (GRPO) vs 0.42 (REINFORCE, seeds 0.33 / 0.47 / 0.45). REINFORCE's *best* action improves
+     sooner than its sampled behaviour does; its sampling stays more random for longer.
+   - GRPO is far more **consistent**: test success 10.8 / 11.3 / 11.3% vs REINFORCE's
+     7.7 / 12.9 / 9.3%. It also used about half the GPU time (1.1 vs 2.5 hours), because its
+     episodes got short sooner.
+   - **The final test score isn't significantly different.** GRPO − REINFORCE, per task averaged over
+     seeds: +1.2 ± 1.5 points of success and +0.02 ± 0.03 reward.
+   - With one seed, it looked like "5× faster to the same plateau on validation". Three seeds
+     showed that holds for training reward, but the validation picture was partly seed-0 luck.
+     That's why we ran them.
+3. **Both found the same shortcut: search → click the first result → buy.** They never pick
+   options. Split by how many options a task needs, GRPO's test success is 45% / 0% / 0% for
+   0 / 1 / 2+ options; the scripted agent gets 43% / 74% / 49%. Why? Skipping the options
+   already earns about 0.5–0.6 (right product type, attributes and price). In WebShop's formula
+   a wrong option scores the same as no option, so clicking one isn't harmful in itself. But
+   at the start the model almost never clicked an option: 22 of 328 sampled episodes on tasks
+   with options (7%), and 86% of those ran out of steps for reward 0. "Buy straight away" was
+   what kept getting rewarded, so the gradient strengthened it. Option-picking, rarely tried and
+   usually ending in a timeout, never got enough positive examples to grow.
+4. **Why it plateaus: the learning signal dries up.** The share of GRPO episodes with a
+   non-zero advantage fell from about 75% to about 20–30%. Once the 4 tries of a task all do
+   the same thing, there's nothing to compare. This is the explore/exploit problem from Phase 1,
+   now spread over a sequence of actions.
+5. **Language drift.** REINFORCE's queries turned into strings like
+   `search[double-sided+easy-clean+mens-hair-extension]`. The search engine ignores the
+   punctuation, so nothing in the reward asks for normal English.
+
+### Honest caveats
+- **Only 3 seeds per method** (each run costs 1–2.7 GPU hours). That's enough to see GRPO's speed and
+  consistency, but intervals over 3 seeds are wide.
+- **Hyperparameters weren't tuned** (lr, group size, temperature, LoRA rank). A different
+  learning rate could change the ranking or the plateau.
+- **Template instructions are easier** than WebShop's human ones, so absolute numbers aren't
+  comparable with the paper.
+- **Validation was checked on only 52 tasks during training** (one task ≈ 2 points of success).
+  The test numbers above use all 194.

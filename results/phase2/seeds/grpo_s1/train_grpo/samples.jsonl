@@ -1,0 +1,25 @@
+{"iteration": 5, "reward": 1.0, "goal_idx": 6618, "actions": ["search[high power bluetooth speaker price <130.00]", "click[b09g2xlpx]", "click[b09dvs5mqw]", "click[buy now]"]}
+{"iteration": 10, "reward": 1.0, "goal_idx": 2863, "actions": ["search[non toxic, refillable, price lower than 40.00-dollar]", "click[b09m7m1yb3]", "click[buy now]"]}
+{"iteration": 15, "reward": 1.0, "goal_idx": 4646, "actions": ["search[mid-century vanities vanity light clear glass light fixture]", "click[b08dhs3th5]", "click[buy now]"]}
+{"iteration": 20, "reward": 1.0, "goal_idx": 839, "actions": ["search[easy install sconce vanity light glass shade light fixture living room.price lower than 70.00 dollars]", "click[b095swn6c3]", "click[buy now]"]}
+{"iteration": 25, "reward": 1.0, "goal_idx": 1449, "actions": ["search[non slip, space-saving rack, price <50.00]", "click[b06xfzxxtc]", "click[buy now]"]}
+{"iteration": 30, "reward": 1.0, "goal_idx": 6407, "actions": ["search[blu ray ultra hd blu-ray players recorders price <280.00 dollars]", "click[b07gh3j1z1]", "click[buy now]"]}
+{"iteration": 35, "reward": 1.0, "goal_idx": 4626, "actions": ["search[floor lamps living room dining room price <90.00 dollars purchasing]", "click[b09gbf12cy]", "click[buy now]"]}
+{"iteration": 40, "reward": 1.0, "goal_idx": 5469, "actions": ["search[women's socks hosiery blouses blouses hosiery laundry bag price <50.00 dollars \"machine wash\"]", "click[b093k5jk25]", "click[buy now]"]}
+{"iteration": 45, "reward": 1.0, "goal_idx": 4646, "actions": ["search[mid century vanities vanity light clear glass light fixture price <130.00 dollars 130.00]", "click[b08dhs3th5]", "click[buy now]"]}
+{"iteration": 50, "reward": 1.0, "goal_idx": 2785, "actions": ["search[double sided easy use makeup remover]", "click[b08n16xc83]", "click[buy now]"]}
+{"iteration": 55, "reward": 1.0, "goal_idx": 2785, "actions": ["search[double sided easy use makeup remover $50.00]", "click[b08n16xc83]", "click[buy now]"]}
+{"iteration": 60, "reward": 1.0, "goal_idx": 2863, "actions": ["search[non-toxic easy-clean refillable containers $40.00\"]", "click[b09m7m1yb3]", "click[buy now]"]}
+{"iteration": 65, "reward": 0.75, "goal_idx": 1828, "actions": ["search[bar stools white $90.00\"]", "click[back to search]", "search[bar stools white $90.00]", "click[b07px22s9f]", "click[buy now]"]}
+{"iteration": 70, "reward": 0.8333333333333334, "goal_idx": 1734, "actions": ["search[mid century easy clean bar stools faux leather $110.00\"]", "click[b01i5b1q1m]", "click[buy now]"]}
+{"iteration": 75, "reward": 1.0, "goal_idx": 2785, "actions": ["search[double sided makeup remover $50.00\"]", "click[b08n16xc83]", "click[buy now]"]}
+{"iteration": 80, "reward": 1.0, "goal_idx": 4625, "actions": ["search[anti perspirant travel size 60.00 dollars\"]", "click[b01n1t77om]", "click[buy now]"]}
+{"iteration": 85, "reward": 1.0, "goal_idx": 4964, "actions": ["search[rich creamy Ready To Eat Deli and Prepared Foods $90.00\"]", "click[B00b04344y]", "click[buy now]"]}
+{"iteration": 90, "reward": 1.0, "goal_idx": 2510, "actions": ["search[Twin Size Solid Wood]", "click[B09bncfgly]", "click[buy now]"]}
+{"iteration": 95, "reward": 1.0, "goal_idx": 6834, "actions": ["search[Kitchen Isolinks With Glass Shade Pendant Light Living Room Cost Less Than 80.00\"]", "click[b06zys6nw4]", "click[buy now]"]}
+{"iteration": 100, "reward": 1.0, "goal_idx": 2668, "actions": ["search[gmo-free gluten-free kosher-certified non-gmo snack food gifts 40.00\"]", "click[B09dbyg4xd]", "click[buy now]"]}
+{"iteration": 105, "reward": 1.0, "goal_idx": 5469, "actions": ["search[blouse hosiery blouses <price> 50\"]", "click[B093k5jk25]", "click[buy now]"]}
+{"iteration": 110, "reward": 1.0, "goal_idx": 6873, "actions": ["search[light weight easy carry underwater photography aluminum alloy 40.00\"]", "click[B09pkhjn8p]", "click[buy now]"]}
+{"iteration": 115, "reward": 1.0, "goal_idx": 2853, "actions": ["search[screen protectors tempered glass price <50.00\"]", "click[B083zk4nrs]", "click[buy now]"]}
+{"iteration": 120, "reward": 1.0, "goal_idx": 4787, "actions": ["search[Cruddy Free Long Lasting High Quality Hair Coloring Products Permanent Hair Price <50\"]", "click[B005P0T90C]", "click[buy now]"]}
+{"iteration": 125, "reward": 1.0, "goal_idx": 2853, "actions": ["search[screen protectors tempered glass price <50\"]", "click[B083zk4nrs]", "click[buy now]"]}

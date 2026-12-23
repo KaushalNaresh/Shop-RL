@@ -1,0 +1,65 @@
+{
+  "config": {
+    "data": {
+      "seed": 0,
+      "n_test_products": 100,
+      "n_val_products": 50
+    },
+    "env": {
+      "max_steps": 6
+    },
+    "eval": {
+      "per_product": 3,
+      "task_seed": 0,
+      "random_agent_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "train": {
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "lora": {
+        "r": 16,
+        "lora_alpha": 32,
+        "lora_dropout": 0.0,
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      },
+      "seed": 0,
+      "iterations": 125,
+      "episodes_per_iter": 32,
+      "group_size": 4,
+      "temperature": 1.0,
+      "lr": 5e-05,
+      "max_grad_norm": 1.0,
+      "baseline_decay": 0.9,
+      "micro_batch": 8,
+      "gen_batch_size": 32,
+      "eval_every": 25,
+      "val_tasks": 52,
+      "save_every": 5
+    }
+  },
+  "agent": "llm",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "adapter": "/kaggle/working/out/train_reinforce/ckpt/adapter",
+  "split": "val",
+  "decoding": "greedy",
+  "samples": 1,
+  "seed": 0,
+  "runtime_seconds": 73.4,
+  "git_commit": "unknown",
+  "code_sha": "bcc9c0369b31f868",
+  "python": "3.13.16",
+  "finished_at": "2026-12-22T23:30:39"
+}

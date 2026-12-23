@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+third_party/
+results/phase2/train_*/ckpt/optimizer.pt
+# trained LoRA adapters live on Hugging Face, not in git (see README)
+**/ckpt/adapter/adapter_model.safetensors

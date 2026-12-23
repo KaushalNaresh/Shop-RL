@@ -1,0 +1,25 @@
+{"iteration": 5, "reward": 1.0, "goal_idx": 230, "actions": ["search[leak-proof container refillable leather suitcase]", "click[b08wepl9b0]", "click[bmax_qty]", "click[b08w568rsb]", "click[buy now]"]}
+{"iteration": 10, "reward": 1.0, "goal_idx": 6395, "actions": ["search[mens slippers]", "click[b07hpfzmlnj]", "Click [round]", "straighten/Wear worn downhill breakouts", "click[b09f2mfg1q]", "click[buy now]"]}
+{"iteration": 15, "reward": 0.625, "goal_idx": 2855, "actions": ["search[women's pumps up shoes highSoe, lace-up boots high-top Sports Shoes]", "Click [next >]$ This is where we'll go to find next product in the list if something happens on this page.", "Can't continue querying more pages without an explicit button or input from the user. Continue querying if needed directly.", "Click < prev>", "Click [b09qkjhf4q].", "click[buy now]"]}
+{"iteration": 20, "reward": 1.0, "goal_idx": 2304, "actions": ["search[oil free nature shampoo conditioner paraben free cheap]", "click[b08q42dtn1]", "click[buy now]"]}
+{"iteration": 25, "reward": 1.0, "goal_idx": 204, "actions": ["Click\"webshop search\".", "search[dual band wireless power amplification components (--)]", "click[b09swlppvq]", "click[buy now]"]}
+{"iteration": 30, "reward": 1.0, "goal_idx": 2785, "actions": ["search[makeup remover makeup remover watering end single side scissors]", "click[B08n16xc83]", "click[buy now]"]}
+{"iteration": 35, "reward": 1.0, "goal_idx": 518, "actions": ["search[nutrasection toothpaste no.matricrubber coconutoil bad Breath Cleaning Toothpaste <price>. SGD]", "click[B09gw3n8tf]", "click[buy now]"]}
+{"iteration": 40, "reward": 1.0, "goal_idx": 2510, "actions": ["search[twin-size</keyword>, <keyword>eco-friendly</keyword>, <keyword>bed-frame</keyword>]", "click[B09bncfgly]", "click[buy now]"]}
+{"iteration": 45, "reward": 1.0, "goal_idx": 1769, "actions": ["search[makeup palette]", "click[B09nrwnd4h]", "None of your previous actions corresponded to reaching step Four on what the user would like to complete - placing an order.\n\nIn order to proceed correctly, let\u2019s continue by clicking ['buy now.'] on", "click[buy now]"]}
+{"iteration": 50, "reward": 1.0, "goal_idx": 2668, "actions": ["search[gmo-free gluten-free kosher certified non-gmo snack food gifts]", "click[B09dbyg4xd]", "click[buy now]"]}
+{"iteration": 55, "reward": 1.0, "goal_idx": 2853, "actions": ["search[screen armor panache]", "click[B083HXHG75]", "click[buy now]"]}
+{"iteration": 60, "reward": 1.0, "goal_idx": 6394, "actions": ["search[chromatic speaker stereo bluetooth]", "click[B09rf2dlzx]", "click[buy now]"]}
+{"iteration": 65, "reward": 1.0, "goal_idx": 2853, "actions": ["search[screen protector]", "click[B088LZPNG6]", "click[buy now]"]}
+{"iteration": 70, "reward": 1.0, "goal_idx": 2668, "actions": ["search[gmo-free gluten-free kosher-certified non-gmo gift]", "click[B09dbyg4xd]", "click[buy now]"]}
+{"iteration": 75, "reward": 1.0, "goal_idx": 4626, "actions": ["search[living room lamp dining room lamp]", "click[B09gbf12cy]", "click[buy now]"]}
+{"iteration": 80, "reward": 1.0, "goal_idx": 4921, "actions": ["search[surround sound system high performance high speed]", "click[B074PBDJG9]", "click[buy now]"]}
+{"iteration": 85, "reward": 1.0, "goal_idx": 2445, "actions": ["search[mid-century Ottoman furniture]", "click[B01N4JDM7G]", "click[buy now]"]}
+{"iteration": 90, "reward": 1.0, "goal_idx": 2632, "actions": ["To return this more specific information about your task:\n\nTurn 1 Page: WebShop/Swaping Tips Searching \nThis sounds like the webshop where the instructions are found! It should lead us directly", "search[Digital Photography Swapping Tips]", "click[B07TB37SG5]", "click[buy now]"]}
+{"iteration": 95, "reward": 1.0, "goal_idx": 6407, "actions": ["search[blu ray playback recorder black jack ez via super hd]", "click[B07GH3J1Z1]", "click[buy now]"]}
+{"iteration": 100, "reward": 1.0, "goal_idx": 4304, "actions": ["search[sensitive skin anti-ageing Makeup remover]", "click[B09ctmlf8x]", "click[buy now]"]}
+{"iteration": 105, "reward": 1.0, "goal_idx": 157, "actions": ["search[gmo cheese gluten-free]", "click[B01N37FSYX]", "click[buy now]"]}
+{"iteration": 110, "reward": 1.0, "goal_idx": 206, "actions": ["search[certified organic breakfast food]", "click[B07xrdd75b]", "click[buy now]"]}
+{"iteration": 115, "reward": 1.0, "goal_idx": 2675, "actions": ["search[bird watching binoculars scope]", "click[B08YNRQSBL]", "click[buy now]"]}
+{"iteration": 120, "reward": 1.0, "goal_idx": 4787, "actions": ["search[cruelty-free hair coloring goods]", "click[B005P0T90C]", "click[buy now]"]}
+{"iteration": 125, "reward": 1.0, "goal_idx": 157, "actions": ["search[gmo cheese halal]", "click[B01N37FSYX]", "click[buy now]"]}

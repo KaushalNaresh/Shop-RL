@@ -1,0 +1,25 @@
+{"iteration": 5, "reward": 0.025, "goal_idx": 3800, "actions": ["search[easy use wig accessories natural hair black TEXT remove>]", "click[b07b41kfsv]", "click[b08znfknsd]", "click[b07b41k2vv]", "click[buy now]"]}
+{"iteration": 10, "reward": 1.0, "goal_idx": 1034, "actions": ["search[high speed wireless charger]", "click[b07thl8pp1]", "click[buy now]"]}
+{"iteration": 15, "reward": 1.0, "goal_idx": 4787, "actions": ["search[cruelty free permanent hair prohibitivity excellent quality long-lasting no higher cost lower than(cost-limit)->50.00(product-price)]", "click[b005p0t90c]", "click[buy now]"]}
+{"iteration": 20, "reward": 1.0, "goal_idx": 499, "actions": ["search[fleece throw blanket low size medium low]", "click[b0836d6cw4]", "click[buy now]"]}
+{"iteration": 25, "reward": 1.0, "goal_idx": 2305, "actions": ["search[slim fit tuxedo]", "click[b01mspath]", "click[b07f2g93bj]", "click[buy now]"]}
+{"iteration": 30, "reward": 0.8333333333333334, "goal_idx": 6896, "actions": ["search[hair cutting scissors durable\u7eda\u4e3dlustless seductive]", "click[b09gtil]", "click[b09gp6g1mt]", "click[buy now]"]}
+{"iteration": 35, "reward": 1.0, "goal_idx": 2306, "actions": ["search[mid-century coffee table tempered-glass solid wood leather]", "click[b08cv7m1hv]", "click[buy now]"]}
+{"iteration": 40, "reward": 1.0, "goal_idx": 4921, "actions": ["search[(high+speed)surround-(ok+install+) systems]", "click[b09nfg3xxyl]", "click[b09nfg3xxyl]", "click[b09nfg3xxyl]", "click[b074pbdjg9]", "click[buy now]"]}
+{"iteration": 45, "reward": 1.0, "goal_idx": 4787, "actions": ["search[hair restoration, cruelty-free, high-quality permanent dye, low-cost]", "click[b005p0t90c]", "click[buy now]"]}
+{"iteration": 50, "reward": 1.0, "goal_idx": 476, "actions": ["search[(leakproof container)|(travel bottle)|(refillable container)]", "click[b08j3wfrbt]", "click[buy now]"]}
+{"iteration": 55, "reward": 1.0, "goal_idx": 508, "actions": ["search[mid-century lamp lume end lamp base gray finish metal\u6750 bar tab holder tone stool]", "click[b096g437b4]", "click[buy now]"]}
+{"iteration": 60, "reward": 1.0, "goal_idx": 2304, "actions": ["search[shoap|conditioner,oil,free,- LowerPrice<=190.00]", "click[b08q42dtn1]", "click[buy now]"]}
+{"iteration": 65, "reward": 1.0, "goal_idx": 2547, "actions": ["search[bathing accessory handle cheap]", "click[b09gf68qpj]", "click[buy now]"]}
+{"iteration": 70, "reward": 1.0, "goal_idx": 2785, "actions": ["search[makeup remover wipe off limiter dedipel\u5ec9\u6d01\u5986\u5378\u5f69\u6b3e\u4f4e-cost]", "click[b08n16xc83]", "click[buy now]"]}
+{"iteration": 75, "reward": 1.0, "goal_idx": 1856, "actions": ["search[dual-band streaming player cheapqueeze lowtty30]", "click[b09lskqf8c]", "click[buy now]"]}
+{"iteration": 80, "reward": 1.0, "goal_idx": 1032, "actions": ["search[coffee table steel frame coated tempered cheap low costlite]", "[b09n8slfrj]", "[b09n8slfrj]", "click[b09n8slfrj]", "click[buy now]"]}
+{"iteration": 85, "reward": 1.0, "goal_idx": 1030, "actions": ["search[baker's rack:white,string=\"#<Product 1>\"]", "click[b099z6ywl1]", "click[buy now]"]}
+{"iteration": 90, "reward": 1.0, "goal_idx": 4844, "actions": ["search[(assembly|bed) requires (\"box spring\", \"<=$390.00\")]", "click[b08x2fsr21]", "click[buy now]"]}
+{"iteration": 95, "reward": 1.0, "goal_idx": 204, "actions": ["search[\"dual-band signal booster low cost]", "click[b09swlppvq]", "click[buy now]"]}
+{"iteration": 100, "reward": 1.0, "goal_idx": 3152, "actions": ["search[hd+video motion-det(\".<amount>\")]", "click[b07x3tzq27]", "click[buy now]"]}
+{"iteration": 105, "reward": 1.0, "goal_idx": 2304, "actions": ["search[oil-free+plant-based+milk-free+mshampoocond]", "click[b08q42dtn1]", "click[buy now]"]}
+{"iteration": 110, "reward": 1.0, "goal_idx": 2909, "actions": ["search[double-sided+easy-clean+mens-hair-extension+wig+hair-accessory htp]", "click[b096mm7xm4]", "click[buy now]"]}
+{"iteration": 115, "reward": 1.0, "goal_idx": 6407, "actions": ["search[blu-ray+superhd+smaller}]", "click[b07gh3j1z1]", "click[buy now]"]}
+{"iteration": 120, "reward": 1.0, "goal_idx": 1766, "actions": ["search[non-slip-sneakers-price-lower-than-140]", "click[b09qrv4ylr]", "click[buy now]"]}
+{"iteration": 125, "reward": 1.0, "goal_idx": 1440, "actions": ["search[women's-socks-and-hosiery-blouse-laundry-bag-price-lower-than-40]", "click[b093k5jk25]", "click[buy now]"]}

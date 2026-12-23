@@ -1,0 +1,33 @@
+# Phase 2: a multi-step shopping agent on WebShop (small catalog).
+# Environment and evaluation settings are shared by every method, so results are comparable.
+
+data:
+  seed: 0            # fixes product prices, goal price limits and the train/val/test split
+  n_test_products: 100
+  n_val_products: 50 # remaining 265 products with goals are for training
+
+env:
+  max_steps: 6       # every task needs 3-6 actions: search, open product, 0-3 options, buy
+
+eval:
+  per_product: 3     # up to 3 goals per product -> 194 test tasks, 104 val tasks (fixed lists)
+  task_seed: 0
+  random_agent_seeds: [0, 1, 2, 3, 4]
+
+# Training (REINFORCE and GRPO use identical settings; only the advantage estimate differs).
+train:
+  model: Qwen/Qwen2.5-0.5B-Instruct  # buys in 29% of sampled episodes vs 4% for 1.5B: more reward signal
+  lora: {r: 16, lora_alpha: 32, lora_dropout: 0.0, target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
+  seed: 0
+  iterations: 125         # x 32 episodes = 4,000 training episodes per run
+  episodes_per_iter: 32
+  group_size: 4           # GRPO: 8 tasks x 4 attempts each; REINFORCE: 32 different tasks
+  temperature: 1.0        # sampling temperature while training (evaluation is greedy)
+  lr: 5.0e-5              # AdamW rescales gradients, so REINFORCE and GRPO advantage scales mostly cancel
+  max_grad_norm: 1.0
+  baseline_decay: 0.9     # REINFORCE running-average baseline
+  micro_batch: 8          # sequences per forward/backward pass (GPU memory)
+  gen_batch_size: 32
+  eval_every: 25
+  val_tasks: 52           # first half of the val list, for quick progress checks
+  save_every: 5

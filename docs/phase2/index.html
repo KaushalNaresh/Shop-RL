@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2 explained</title>
+<meta name="claude:search" content="A beginner's explainer of training a small language model to shop with reinforcement learning on the WebShop benchmark. It opens with a step-through replay of three agents doing the same shopping task, then explains the environment, the reward formula, policies, REINFORCE and GRPO, with a reward calculator, a live toy simulator of policy-gradient learning, the real experiment plots, a quiz and a short reading list. Like an interactive textbook chapter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e8f1);--mut:light-dark(#5b6170,#a0a5b4);
+ --rule:light-dark(#e2e4ea,#262a3b);--soft:light-dark(#f3f4f8,#151827);--acc:light-dark(#1d2bd8,#8f97ff);
+ --good:light-dark(#0f7b4f,#3ecf8e);--bad:light-dark(#c1121f,#ff6b74);
+ --rf:light-dark(#e0611f,#f47230);--gr:light-dark(#257de0,#4a9af0);--gray:light-dark(#6b6b6b,#9a9a9a);--scr:light-dark(#3d3d3d,#c9c9c9);
+ --shop:light-dark(#f7f8fb,#11131f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:clamp(27px,3.4vw,36px);margin-top:.2em}
+h3{font-size:21px;margin-top:1.6em}
+p,li{max-width:68ch}
+a{color:var(--acc)}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:14px 16px;border-radius:8px;font:13.5px/1.5 ui-monospace,Menlo,monospace;margin:0}
+pre code{background:none;padding:0}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--soft)}
+.lede{font-size:19px;color:var(--mut);max-width:66ch;margin:0 0 1.2em}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:99px;border:1px solid var(--rule)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--acc);color:var(--acc)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+figure{margin:1.4em 0}
+figcaption{font-size:14px;color:var(--mut);margin-top:.6em;max-width:72ch}
+svg.dia{width:100%;height:auto;display:block;color:var(--ink)}
+.box{border:1px solid var(--rule);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.key{border-left:4px solid var(--acc);padding:10px 16px;background:var(--soft);border-radius:0 8px 8px 0;margin:1.2em 0;max-width:72ch}
+.alt .key{background:var(--bg)}
+.key b{color:var(--acc)}
+.fig img{width:100%;height:auto;display:block;background:#fff;border-radius:8px;padding:6px;border:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.math{font-family:Spectral,Georgia,serif;font-size:19px;background:var(--soft);padding:12px 16px;border-radius:8px;margin:1em 0;overflow-x:auto;white-space:nowrap}
+.alt .math{background:var(--bg)}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:10px 12px;min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14.5px;border-right:1px solid var(--rule)}
+.seg label:last-of-type{border-right:0}
+.seg input:checked+label{background:var(--acc);color:#fff}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-3px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+
+/* hero replay */
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,2.5vw,36px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.browser{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--shop);box-shadow:0 1px 0 var(--rule)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--rule);background:var(--bg);font-size:13px;color:var(--mut)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--rule);display:inline-block}
+.bar span{margin-left:6px;background:var(--soft);border-radius:6px;padding:3px 10px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.page{padding:14px 16px;min-height:330px;font-size:14.5px}
+.instr{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+.instr b{font-weight:600}
+.sbox{display:flex;gap:8px;margin:18px 0}
+.sbox div{flex:1;border:1px solid var(--rule);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.sbox div.typed{color:var(--ink)}
+.sbox span{border-radius:8px;padding:10px 14px;background:var(--ink);color:var(--bg);font-size:14px}
+.res{border-top:1px solid var(--rule);padding:8px 0;display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:10px;font-size:13.5px}
+.res .id{font:12.5px ui-monospace,Menlo,monospace;color:var(--acc);text-decoration:underline}
+.res .pr{text-align:right;font-variant-numeric:tabular-nums}
+.res.hit{background:light-dark(#eef0ff,#1b1f3d);outline:2px solid var(--acc);border-radius:6px}
+.ptitle{font-weight:600;margin:4px 0 8px}
+.opt{margin:8px 0}
+.opt b{display:block;font-size:13px;color:var(--mut);font-weight:500;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips i{font-style:normal;font-size:12.5px;border:1px solid var(--rule);border-radius:99px;padding:2px 9px;background:var(--bg)}
+.chips i.want{border-color:var(--mut);border-style:dashed}
+.chips i.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.buy{display:inline-block;margin-top:10px;background:#f2b33d;color:#14110f;border-radius:8px;padding:7px 16px;font-weight:600;font-size:14px}
+.buy.pressed{outline:3px solid var(--acc)}
+.done{display:grid;place-items:center;min-height:240px;text-align:center}
+.done b{font:600 44px/1 Spectral,Georgia,serif;display:block;margin:6px 0}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.steps button{min-width:44px;padding:6px 10px;font-size:14px}
+.steps button.cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps button.inv{border-color:var(--bad);color:var(--bad)}
+.steps button.inv.cur{background:var(--bad);color:#fff}
+.log{list-style:none;padding:0;margin:8px 0;font:13.5px/1.45 ui-monospace,Menlo,monospace}
+.log li{padding:6px 8px;border-radius:6px;display:grid;grid-template-columns:26px minmax(0,1fr);gap:6px;overflow-wrap:anywhere;max-width:none}
+.log li.cur{background:var(--soft)}
+.log li.future{opacity:.35}
+.log li em{font-style:normal;font-family:Inter,sans-serif;font-size:12px;color:var(--bad);display:block}
+.why{font-size:15px;min-height:4.5em;margin:10px 0 0}
+.score{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.score div{border-radius:6px;padding:6px 6px;font-size:12px;line-height:1.3;background:var(--soft);border:1px solid var(--rule)}
+.score div.y{background:light-dark(#e3f5ec,#123526);border-color:var(--good)}
+.score div.x{background:light-dark(#fdecee,#3a1418);border-color:var(--bad)}
+.score b{display:block;font-size:11px;color:var(--mut);font-weight:500}
+@media(max-width:520px){.score{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* bars */
+.bars{display:grid;gap:7px;max-width:720px}
+.hb{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px}
+.hb .t{height:22px;background:var(--soft);border-radius:4px;position:relative}
+.alt .hb .t{background:var(--bg)}
+.hb .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
+@media(max-width:520px){.hb{grid-template-columns:104px minmax(0,1fr) 78px;font-size:13px}}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}}
+.big{font:600 46px/1 Spectral,Georgia,serif}
+/* toy */
+.toy{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:900px){.toy{grid-template-columns:minmax(0,1fr)}}
+#chart{width:100%;height:260px;display:block;background:var(--bg);border-radius:10px;border:1px solid var(--rule)}
+.pbars{display:grid;gap:5px;margin:6px 0 14px}
+.pb{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:13.5px}
+.pb .t{height:16px;background:var(--bg);border-radius:3px;position:relative;border:1px solid var(--rule)}
+.pb .t i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .15s}
+@media(prefers-reduced-motion:reduce){.pb .t i{transition:none}}
+.pb .v{text-align:right;font-variant-numeric:tabular-nums}
+.grp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.grp div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px;text-align:center;font-size:13px}
+.grp b{display:block;font:600 20px/1.2 Spectral,Georgia,serif}
+.grp .up{border-color:var(--good)}.grp .dn{border-color:var(--bad)}
+.grp .up span{color:var(--good)}.grp .dn span{color:var(--bad)}
+/* quiz, glossary, reading */
+details{border-bottom:1px solid var(--rule);padding:12px 0;max-width:78ch}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p{margin:.6em 0 0}
+dl{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px 22px;margin:0}
+dt{font-weight:600}
+dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}}
+.reads{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.reads .box h3{margin:0 0 .3em;font-size:19px}
+.reads .tag{font-size:13px;color:var(--mut)}
+.figs{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" id="top">
+ <div class="wrap">
+  <h1>Phase 2 explained: RL taught a language model to buy, but not to choose</h1>
+  <p class="lede">We gave a small language model a text version of an online shop and trained it with two policy-gradient methods, REINFORCE and GRPO. Training raised its average reward about ninefold, from 0.06 to 0.55. Both methods got there by the same shortcut: <b>search, click the first result, buy</b>, never picking a size or flavour. Replay one real task below with three different agents, then read on for how each piece works.</p>
+
+  <div class="hero" id="replay">
+   <div>
+    <div class="ctl">
+     <div class="seg" role="radiogroup" aria-label="Agent">
+      <input type="radio" name="ag" id="ag-u" value="untrained"><label for="ag-u">Untrained model</label>
+      <input type="radio" name="ag" id="ag-g" value="grpo" checked><label for="ag-g">After GRPO</label>
+      <input type="radio" name="ag" id="ag-s" value="scripted"><label for="ag-s">Scripted rules</label>
+     </div>
+    </div>
+    <div class="browser">
+     <div class="bar"><i></i><i></i><i></i><span id="url">webshop / search</span></div>
+     <div class="page" id="page"></div>
+    </div>
+   </div>
+   <div>
+    <div class="ctl">
+     <button id="prev" aria-label="Previous step">Back</button>
+     <button id="next" class="pri">Next step</button>
+     <button id="play">Play all</button>
+    </div>
+    <div class="steps" id="stepbtns" aria-label="Steps"></div>
+    <ol class="log" id="log"></ol>
+    <p class="why" id="why"></p>
+    <div id="scorebox"></div>
+    <p class="small mut">Real transcripts from test task 3884: a product the models never saw during training. Each agent has at most 6 actions. Page text is shortened for display; the model sees all of it as plain text.</p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#changed">What changed</a><a href="#shop">The shop</a><a href="#reward">Reward</a><a href="#policy">The policy</a>
+ <a href="#baselines">Baselines</a><a href="#pg">Policy gradient</a><a href="#grpo">REINFORCE vs GRPO</a><a href="#toy">Toy simulator</a>
+ <a href="#results">Results</a><a href="#why">Why the shortcut</a><a href="#eng">Engineering</a><a href="#quiz">Quiz</a><a href="#glossary">Glossary</a><a href="#read">Reading</a>
+</nav>
+
+<section class="band" id="changed">
+ <div class="wrap">
+  <h2>From one choice to a sequence of choices</h2>
+  <div class="two">
+   <div>
+    <p>In Phase 1 the agent made <b>one</b> choice per round, a product to recommend, and heard back at once whether the shopper liked it. That is a <b>bandit</b> problem: no "later" to worry about.</p>
+    <p>Phase 2 is a full <b>reinforcement learning</b> problem. The agent takes several actions in a row, each one changes what it sees next, and the shop only says how well it did <b>after the last action</b>. Nothing tells it whether its search was good, or whether clicking "sea salt" helped. One number arrives at the end, for the whole episode.</p>
+    <div class="key"><b>Credit assignment.</b> When an episode earns 0.6, which of its five actions deserve the credit? The search? The click? The decision not to pick a size? With a single end-of-episode reward, the agent can only find out by comparing many episodes.</div>
+   </div>
+   <figure style="margin:0">
+    <svg class="dia" viewBox="0 0 560 250" role="img" aria-label="Phase 1: one action then immediate reward. Phase 2: five actions in a row, with a reward only after the last one.">
+     <text x="0" y="22" font-size="15" font-weight="600" fill="currentColor">Phase 1: bandit</text>
+     <rect x="0" y="36" width="110" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="55" y="61" text-anchor="middle" font-size="13" fill="currentColor">see 20 items</text>
+     <line x1="110" y1="56" x2="150" y2="56" stroke="currentColor" marker-end="url(#ar)"/>
+     <rect x="150" y="36" width="100" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="200" y="61" text-anchor="middle" font-size="13" fill="currentColor">pick one</text>
+     <line x1="250" y1="56" x2="290" y2="56" stroke="currentColor" marker-end="url(#ar)"/>
+     <rect x="290" y="36" width="90" height="40" rx="8" fill="var(--good)" opacity=".18" stroke="var(--good)"/><text x="335" y="61" text-anchor="middle" font-size="13" fill="currentColor">reward</text>
+     <text x="0" y="128" font-size="15" font-weight="600" fill="currentColor">Phase 2: multi-step, delayed reward</text>
+     <g font-size="12" fill="currentColor" text-anchor="middle">
+      <rect x="0" y="142" width="84" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="42" y="166">search</text>
+      <rect x="96" y="142" width="84" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="138" y="166">click item</text>
+      <rect x="192" y="142" width="84" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="234" y="166">pick size</text>
+      <rect x="288" y="142" width="84" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="330" y="166">pick flavour</text>
+      <rect x="384" y="142" width="84" height="40" rx="8" fill="var(--soft)" stroke="var(--rule)"/><text x="426" y="166">buy now</text>
+      <rect x="480" y="142" width="80" height="40" rx="8" fill="var(--good)" opacity=".18" stroke="var(--good)"/><text x="520" y="166">reward</text>
+      <text x="42" y="204" fill="var(--mut)">0</text><text x="138" y="204" fill="var(--mut)">0</text><text x="234" y="204" fill="var(--mut)">0</text><text x="330" y="204" fill="var(--mut)">0</text><text x="426" y="204" fill="var(--mut)">0</text><text x="520" y="204" font-weight="600">0.0 – 1.0</text>
+     </g>
+     <text x="0" y="236" font-size="12.5" fill="var(--mut)">feedback after each step: nothing, until the purchase</text>
+     <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+    </svg>
+   </figure>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="shop">
+ <div class="wrap">
+  <h2>The shop: WebShop, as plain text</h2>
+  <div class="two">
+   <div>
+    <p><b>WebShop</b> is a research benchmark from Princeton (Yao et al., 2022): a fake shop filled with real Amazon products. We use its small catalog of <b>1,000 products</b>. Each <b>task</b> is an instruction like the one in the replay, and behind it sits a hidden target: the right kind of product, with the right options, under a price limit. The agent never sees the target.</p>
+    <p>The original WebShop is a website. We rewrote it as a small Python environment with two methods, the standard RL interface:</p>
+<pre><code>obs = env.reset(task)                  # the search page, as text
+obs, reward, done, info = env.step("search[sea salt crackers]")
+obs, reward, done, info = env.step("click[b003i567w4]")
+...                                     # reward stays 0 until "buy now"</code></pre>
+    <p>There are only two kinds of action: <code>search[words]</code> on the search page, and <code>click[button]</code> anywhere else. A click must name something on the current page, or it's <b>invalid</b>: nothing happens, but the step is used up. After <b>6 steps</b> without buying, the episode ends with reward 0. Six is just enough for the longest task: search, open, three options, buy.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">The search engine (BM25)</h3>
+    <p>WebShop ranks products with <b>BM25</b>, the classic keyword-search formula. Ours is a pure-Python rewrite (the original needs Java). For each word in the query, a product gets points when:</p>
+    <ul>
+     <li>the word is <b>rare</b> across the catalog. "Nut thins" says more than "free".</li>
+     <li>the word appears in the product's text, with <b>diminishing returns</b> for repeats.</li>
+     <li>adjusted for length, so a long description doesn't win just by containing more words.</li>
+    </ul>
+    <p class="small mut">It only matches words, so punctuation is ignored. That's why the trained REINFORCE agent got away with queries like <code>double-sided+easy-clean+mens-hair-extension</code>.</p>
+    <h3>Train, validation and test</h3>
+    <p>Products, not tasks, are split: 265 for training, 50 for validation, 100 for test. Validation tasks were used to check prompts and training progress; test tasks were used <b>only</b> for the final scores. A model that memorised its training products would not do any better on test.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="reward">
+ <div class="wrap">
+  <h2>The reward: partial credit for a partly right purchase</h2>
+  <div class="calc">
+   <div>
+    <p>The reward is WebShop's own code, copied unchanged. When the agent buys, it counts how many of the task's requirements the purchase meets:</p>
+    <div class="math">reward = type match × (attributes + options + price ok) ÷ (number of requirements)</div>
+    <ul>
+     <li><b>Type match</b> is about 1 for the right kind of product and 0 for the wrong kind (a lamp instead of a desk).</li>
+     <li><b>Attributes</b> are product properties such as "gluten free". The agent can't change them; it has to find a product that has them.</li>
+     <li><b>Options</b> are what you choose on the product page: size, colour, flavour. Each needs a click.</li>
+     <li><b>Success</b> means reward exactly 1. Not buying at all scores 0.</li>
+    </ul>
+    <p>Try it on task 3884, which has 2 attributes, 2 options and a price limit: 5 requirements.</p>
+   </div>
+   <div class="box">
+    <label class="chk"><input type="checkbox" id="c-type" checked> Right kind of product (crackers, not candy)</label>
+    <label class="chk"><input type="checkbox" id="c-a1" checked> Attribute: gluten free</label>
+    <label class="chk"><input type="checkbox" id="c-a2" checked> Attribute: protein serving</label>
+    <label class="chk"><input type="checkbox" id="c-o1"> Option clicked: flavor sea salt</label>
+    <label class="chk"><input type="checkbox" id="c-o2"> Option clicked: size 7.7 ounce (pack of 1)</label>
+    <label class="chk"><input type="checkbox" id="c-p" checked> Price under $50</label>
+    <div style="display:flex;align-items:baseline;gap:14px;margin-top:10px"><span class="big" id="calcv">0.60</span><span class="mut small" id="calcf">1 × (2 + 0 + 1) ÷ 5</span></div>
+    <p class="small mut" style="margin-bottom:0">The default is exactly what the GRPO agent bought: right product, no options clicked. Tick both options to get the scripted agent's 1.0.</p>
+   </div>
+  </div>
+  <div class="key"><b>Why this matters later:</b> skipping every option still earns 0.6 here. Partial credit is generous, and generous rewards can be satisfied by shortcuts.</div>
+ </div>
+</section>
+
+<section class="band alt" id="policy">
+ <div class="wrap">
+  <h2>The policy: a language model that writes one action at a time</h2>
+  <div class="two">
+   <div>
+    <p>In RL, the <b>policy</b> is the rule that picks an action from what the agent sees. Phase 1's policies were formulas (greedy, LinUCB, Thompson sampling). Here the policy is <b>Qwen2.5-Instruct</b>, a small open chat model with 0.5 billion parameters, plus a prompt.</p>
+    <p>Each step, we build a chat message from the instruction, the current page, the previous actions, the steps left and the list of valid buttons. The model replies, and we take the first <code>search[...]</code> or <code>click[...]</code> in its reply.</p>
+    <p>The model writes its reply one token (word piece) at a time, sampling each from a probability distribution. So the policy is <b>random</b>, and for any reply we can compute how likely it was:</p>
+    <div class="math">log π(reply | page) = Σ<sub>tokens</sub> log P(token | page, earlier tokens)</div>
+    <p>A sum of logs is the log of a product: the reply's probability is the product of its tokens' probabilities. That single number is what training pushes up or down.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">What it does on product pages, before and after training</h3>
+    <p class="small mut">Share of all actions taken on product pages across the 194 test tasks, each model picking its most likely action (585 actions untrained, 192 after GRPO).</p>
+    <div class="bars" id="pol"></div>
+    <h3>LoRA: training a small add-on, not the whole model</h3>
+    <p>Changing all 500 million weights needs more memory than a free GPU has. <b>LoRA</b> freezes them and adds two thin matrices <i>B·A</i> beside each weight matrix <i>W</i>, so the layer computes <i>(W + B·A)x</i>. Only <i>A</i> and <i>B</i> are trained: about 1.8% as many numbers. <i>B</i> starts at zero, so training starts from exactly the untrained model.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="baselines">
+ <div class="wrap">
+  <h2>Baselines first: the untrained model almost never buys</h2>
+  <p>Before training anything, we measured agents that don't learn, on the same 194 held-out test tasks. These set the bar: a trained agent has to beat the untrained model to show that training did anything.</p>
+  <div class="two">
+   <div>
+    <h3 style="margin-top:0">Success rate (reward exactly 1)</h3>
+    <div class="bars" id="bsucc"></div>
+    <h3>Average reward</h3>
+    <div class="bars" id="brew"></div>
+    <p class="small mut">Held-out test tasks, n = 194. RL rows: average of 3 training runs (seeds), with the range across runs. The random agent clicks only valid buttons.</p>
+   </div>
+   <div>
+    <ul>
+     <li><b>Random clicks</b> almost never buy (7% of episodes), so reward is near 0.</li>
+     <li><b>Scripted rules</b>, 15 lines of Python: search the instruction, click the first result, click every option value named in the instruction, buy. 57% success. WebShop's template instructions name options word for word, which makes this easy.</li>
+     <li><b>Untrained Qwen 1.5B</b> never bought anything: 0% of test episodes. It finds sensible products, then keeps clicking options or the product id until its 6 steps run out.</li>
+     <li><b>Untrained Qwen 0.5B</b> buys a little more often (18%), so it scores a little higher. Bigger isn't automatically better.</li>
+    </ul>
+    <div class="key"><b>Why we trained the 0.5B model.</b> RL can only strengthen behaviour the policy already shows sometimes. Sampling freely, the 1.5B model bought something in 4% of practice episodes and the 0.5B in 29%. With the 1.5B, almost every reward would be 0, and a gradient of zeros teaches nothing.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="pg">
+ <div class="wrap">
+  <h2>Policy gradient: make the good episodes more likely</h2>
+  <div class="two">
+   <div>
+    <p>We want to change the policy's weights θ so that the <b>expected reward</b> J(θ) = E[R] goes up. The obstacle: the reward comes from the shop, and we can't take its derivative. The <b>policy gradient theorem</b> gets around it:</p>
+    <div class="math">∇J = E[ (R − b) · Σ<sub>t</sub> ∇ log π(a<sub>t</sub> | s<sub>t</sub>) ]</div>
+    <p>Read it piece by piece:</p>
+    <ul>
+     <li><b>∇ log π(a<sub>t</sub> | s<sub>t</sub>)</b>: the direction to move the weights to make action a<sub>t</sub> more likely on page s<sub>t</sub>. We can compute this, because it's our own model.</li>
+     <li><b>R − b</b>, the <b>advantage</b>: was this episode better (+) or worse (−) than expected?</li>
+     <li><b>E[ ]</b>: average over many episodes. We estimate it by playing 32 episodes per update.</li>
+    </ul>
+    <p>So: play episodes, then push up every action in the better-than-expected ones and push down every action in the worse ones. The shop's reward only has to be <i>measured</i>, never differentiated.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">Why subtract a baseline b?</h3>
+    <p>Without b, an episode that scores 0.3 pushes all its actions <i>up</i>, even when 0.3 is below average. With a good b, only the better-than-usual episodes push up. Mathematically, any b that doesn't depend on the episode's own actions leaves the average gradient unchanged, but it removes a lot of noise.</p>
+    <h3>Every step shares one advantage</h3>
+    <p>There's one reward per episode, so the search, the clicks and the purchase all get the same R − b. That's the credit-assignment problem in its plainest form. It still works <i>on average</i>: a step that reliably comes before good outcomes gets pushed up across many episodes, and a step that doesn't averages out.</p>
+    <h3>In code: four lines per iteration</h3>
+<pre><code>eps  = rollout(policy, envs, tasks, temperature=1.0)  # 1 play 32 episodes
+adv  = advantages(algo, rewards, groups, baseline)    # 2 score them
+loss = -(adv * logp(replies)).sum() / 32              # 3 the policy-gradient loss
+loss.backward(); optimizer.step()                     # 4 nudge the LoRA weights</code></pre>
+    <p class="small mut">From <code>shoprl/agent/train_pg.py</code>. Minimising −A·log π makes log π bigger when A &gt; 0 and smaller when A &lt; 0. That's the formula on the left, in a form PyTorch can minimise. Repeated 125 times: 4,000 episodes per run.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="grpo">
+ <div class="wrap">
+  <h2>REINFORCE vs GRPO: the only difference is what "expected" means</h2>
+  <div class="two">
+   <div>
+    <h3 style="margin-top:0">REINFORCE with a baseline</h3>
+    <div class="math">A = R − b, &nbsp; b = running average of recent rewards</div>
+    <p>32 different tasks per batch, each compared with the same running average. The problem: some tasks are easy and some hard. An easy task scoring 0.6 gets a big positive advantage even when 0.6 was the worst you could do on it.</p>
+    <h3>GRPO (Group Relative Policy Optimization)</h3>
+    <div class="math">A = (R − mean of group) ÷ (spread of group)</div>
+    <p>8 tasks per batch, each <b>played 4 times</b>. Each try is compared with its own siblings, so task difficulty cancels out. Dividing by the spread puts every group on the same scale. GRPO comes from DeepSeek's maths-reasoning work (DeepSeekMath, 2024). We take one gradient step per batch, which makes its ratio clipping inactive, and use no KL penalty. That leaves the core idea: group-normalised REINFORCE.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">One GRPO group, worked out</h3>
+    <p class="small mut">Four tries at the same task:</p>
+    <div class="grp" id="g1"></div>
+    <p class="small">mean = 0.50, spread = 0.30. The 0.8 try is pushed up hard; the 0 try is pushed down. Every token of every action in each try gets that try's number.</p>
+    <p class="small mut" style="margin-top:16px">Four identical tries:</p>
+    <div class="grp" id="g2"></div>
+    <p class="small"><b>Every advantage is 0, so this task teaches nothing.</b> Once the agent always does the same thing, most groups look like this. That's how GRPO's learning signal dries up.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="toy">
+ <div class="wrap">
+  <h2>Toy simulator: watch both methods learn on one product page</h2>
+  <p>A miniature version of the problem, small enough to run in your browser. The agent is on a product page with up to <b>4 actions</b> left and three choices: <b>buy now</b>, <b>pick an option</b> (right half the time), or a <b>wasted click</b>. The reward uses the formula above: buy with no options = 0.6, with one right option = 0.8, with two = 1.0, run out of actions = 0. It starts like the untrained model, which mostly wastes clicks. Both methods use the same update code as the real trainer (gradient clipped, 32 episodes per update).</p>
+  <div class="toy">
+   <div>
+    <div class="ctl">
+     <button id="trun" class="pri">Run</button><button id="tstep">1 update</button><button id="treset">Reset</button>
+     <label class="small mut" for="tseed">seed</label>
+     <select id="tseed" style="min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 10px">
+      <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    </div>
+    <svg id="chart" role="img" aria-label="Average reward per update for REINFORCE and GRPO in the toy simulator"></svg>
+    <p class="small mut">Average reward per update (32 episodes), 10-update rolling average. Dashed line at 0.6 = the "buy straight away" shortcut. Iteration <span id="tit">0</span> of 200.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0"><span class="sw" style="background:var(--rf)"></span>REINFORCE: first action</h3>
+    <div class="pbars" id="prf"></div>
+    <h3><span class="sw" style="background:var(--gr)"></span>GRPO: first action</h3>
+    <div class="pbars" id="pgr"></div>
+    <p class="small"><b>What happens:</b> both quickly learn to stop wasting clicks and to buy. REINFORCE then <b>settles on the 0.6 shortcut</b>, in all 5 seeds. GRPO <b>escapes</b> to picking options and reaches about 0.7, also in all 5. Dividing by the group's spread makes the gap between 0.6 and 0.8 look as large as the gap between 0 and 1.</p>
+    <div class="key small"><b>Toy, not the experiment.</b> In the real runs GRPO did <i>not</i> escape. In the toy, "pick an option" is one button that's right half the time. A real model has to read the instruction and pick the matching value out of up to a dozen, and it almost never tried. The toy shows the mechanism, not the result.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="results">
+ <div class="wrap">
+  <h2>Results: GRPO learned 5× faster, but both ended in the same place</h2>
+  <p>Each method was trained 3 times with different random seeds: 4,000 practice episodes per run, same settings, same model. The trained models were then scored once, picking their most likely action each step, on the 194 held-out test tasks.</p>
+  <figure class="fig"><img src="figures/learning_curves.png" alt="Learning curves: GRPO's training reward rises to about 0.6 within 20 iterations while REINFORCE climbs slowly to about 0.5 by iteration 125. Steps per episode fall to 3 for both. Validation success stays near 0.1 for both." loading="lazy">
+   <figcaption><b>Left:</b> reward. Thick line = average of 3 runs on practice episodes; thin lines = each run; dots = validation check (52 tasks, most likely action) with the range across runs. <b>Middle:</b> steps per episode fall to exactly 3: search, click, buy. <b>Right:</b> validation success stays at about 10%.</figcaption></figure>
+  <div class="two">
+   <div>
+    <h3 style="margin-top:0">What held up across 3 runs each</h3>
+    <ul>
+     <li><b>GRPO learns faster:</b> its practice reward passed 0.4 after 10, 14 and 16 updates; REINFORCE needed 66, 89 and 80.</li>
+     <li><b>GRPO is more consistent:</b> test success 10.8, 11.3 and 11.3%, against REINFORCE's 7.7, 12.9 and 9.3%.</li>
+     <li><b>GRPO is cheaper:</b> about 1.1 GPU hours per run against 2.5. Its episodes got short sooner, so it generated less text.</li>
+     <li><b>Same final score:</b> GRPO − REINFORCE = +1.2 ± 1.5 points of test success, which isn't significant.</li>
+    </ul>
+   </div>
+   <div>
+    <h3 style="margin-top:0">What one run would have told us</h3>
+    <p>After the first run of each, the validation dots suggested REINFORCE was slow everywhere: 0.33 at iteration 25 against GRPO's 0.54. Runs 2 and 3 of REINFORCE reached 0.45–0.47 by then. Its <i>most likely</i> action improved early, while its <i>sampled</i> behaviour stayed random for longer. Running more seeds kept a true claim (faster practice reward) and dropped an exaggerated one.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="why">
+ <div class="wrap">
+  <h2>Why the shortcut: rewarded often, never challenged</h2>
+  <div class="figs">
+   <figure class="fig" style="margin:0"><img src="figures/success_by_options.png" alt="Test success by number of options: on tasks with 0 options, GRPO 45%, REINFORCE 32%, scripted 43%. On tasks with 1 or 2+ options, both RL agents score 0% while scripted scores 74% and 49%." loading="lazy">
+    <figcaption>Test success split by how many options a task asks for. The trained agents match the hand-written rules when there is nothing to choose, and get 0% on every task with an option.</figcaption></figure>
+   <figure class="fig" style="margin:0"><img src="figures/grpo_signal_fraction.png" alt="GRPO's share of episodes with a non-zero advantage falls from about 75% at the start to about 20-30% after iteration 30." loading="lazy">
+    <figcaption>Share of GRPO episodes that carried any learning signal (non-zero advantage). Once the 4 tries of a task all do the same thing, the group teaches nothing.</figcaption></figure>
+  </div>
+  <div class="two" style="margin-top:20px">
+   <div>
+    <p>At the start, the untrained model clicked an option in only <b>7%</b> of practice episodes on tasks that had options, and <b>86%</b> of those ran out of steps, scoring 0. Meanwhile "buy straight away" earned 0.5–0.6 over and over. So the gradient kept strengthening the purchase, and option-clicking, rarely tried and rarely rewarded, faded out.</p>
+    <p>Picking a wrong option doesn't lower WebShop's reward: it scores the same as no option. Choosing options would have paid off. The agent never explored enough to find that out.</p>
+   </div>
+   <div>
+    <div class="key"><b>Same lesson as Phase 1.</b> This is the explore/exploit trade-off again. A policy that becomes confident too early stops trying the alternatives, so it never learns they were better. In Phase 1 the fix was deliberate exploration (LinUCB, Thompson). Here, Phase 3 will test the other lever: changing the reward, for example giving credit for each correct option click.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="eng">
+ <div class="wrap">
+  <h2>Engineering notes: where things went wrong</h2>
+  <div class="two">
+   <div>
+    <h3 style="margin-top:0">The out-of-memory crash</h3>
+    <p>Both first training runs crashed on update 1. To score a 20-token reply, the code asked the model for its prediction at <b>every</b> position of the 1,800-token prompt. Each prediction is a score for each of about 152,000 vocabulary tokens:</p>
+<pre><code>8 sequences × 1,800 positions × 152,000 scores × 4 bytes ≈ 8.7 GB</code></pre>
+    <p>The fix: pad prompts on the left so every reply ends at the last position, and ask only for the last few predictions. That's about 200 MB. A test that compares against a direct, unpadded calculation confirmed the numbers didn't change.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">Checks before believing a number</h3>
+    <ul>
+     <li>Some purchases scored <b>exactly 0</b>. Checked: wrong product type, which WebShop scores as 0 by design.</li>
+     <li>REINFORCE's validation and test results matched to 3 decimals. Checked: no shared tasks (8/104 vs 15/194).</li>
+     <li>At iteration 0, the training job reproduced the untrained baseline <b>to every digit</b>, so later gains came from training and nothing else.</li>
+     <li>Every run saves its config, seed and a fingerprint of the exact code. The Kaggle runs matched the local code.</li>
+    </ul>
+    <p class="small mut">Compute: free Kaggle T4 GPUs, about 11 GPU hours for all of Phase 2. No money spent.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="quiz">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <details><summary>In the replay, the untrained model found a decent product but scored 0. Why?</summary><p>It never clicked "buy now". It re-clicked the product id, which is invalid on the product page, until its 6 steps ran out. No purchase, no reward. Fixing that alone took the trained agents from 0.06 to about 0.55.</p></details>
+  <details><summary>A GRPO group's four tries all score 0.6. What do they teach the model?</summary><p>Nothing. Each try's advantage is (0.6 − 0.6) ÷ spread = 0. GRPO learns only from differences within a group.</p></details>
+  <details><summary>Why subtract a baseline instead of using the raw reward?</summary><p>With raw rewards, every episode that scores above 0 pushes its actions up, even a below-average one. Subtracting the average means only better-than-usual episodes push up. The average direction stays the same, but the noise drops a lot.</p></details>
+  <details><summary>Every step in an episode gets the same advantage, even a bad search in an otherwise good episode. Why can this still work?</summary><p>Averaged over many episodes, a step that helps appears more often in good episodes than in bad ones, so its pushes add up. A step that doesn't matter gets pushed up and down about equally. It's noisy, which is why policy gradient needs many episodes.</p></details>
+  <details><summary>GRPO's practice reward rose 5× faster, yet its final test success isn't better. Contradiction?</summary><p>No. Both runs reached the same plateau, the shortcut. GRPO got there faster and more reliably, but the plateau is set by what the agent explored and by the reward, not by how fast it climbed.</p></details>
+  <details><summary>Would a bigger model have solved the shortcut?</summary><p>Not by itself. The untrained 1.5B model bought something even less often (4% when sampling), so RL would have had even fewer rewarded episodes to learn from. More capability doesn't help if the learning signal is missing.</p></details>
+ </div>
+</section>
+
+<section class="band" id="glossary">
+ <div class="wrap">
+  <h2>Glossary</h2>
+  <dl>
+   <dt>Episode</dt><dd>One task from start to finish: search, clicks, then buy or run out of steps.</dd>
+   <dt>Policy π</dt><dd>The rule that picks an action from what the agent sees. Here, the language model plus its prompt.</dd>
+   <dt>Rollout</dt><dd>Playing episodes with the current policy to collect experience.</dd>
+   <dt>Reward R</dt><dd>The number the shop returns at the end of an episode: 0 to 1, with partial credit.</dd>
+   <dt>Advantage A</dt><dd>How much better than expected an episode did: R − baseline (REINFORCE) or R compared with its group (GRPO).</dd>
+   <dt>Baseline b</dt><dd>The "expected" score subtracted from R to reduce noise.</dd>
+   <dt>log-probability</dt><dd>log π(reply | page): the log of how likely the model was to write that reply. Training pushes it up or down.</dd>
+   <dt>Credit assignment</dt><dd>Working out which actions caused a delayed reward.</dd>
+   <dt>Temperature</dt><dd>How random sampling is. 1.0 during training (to explore); 0, always the most likely token, for evaluation.</dd>
+   <dt>LoRA</dt><dd>Training two thin added matrices beside each frozen weight matrix, instead of the whole model.</dd>
+   <dt>Shortcut / reward hacking</dt><dd>Behaviour that scores well on the reward without doing what the designer intended.</dd>
+   <dt>Seed</dt><dd>The number that fixes all randomness in a run. Different seeds give an honest picture of run-to-run luck.</dd>
+  </dl>
+ </div>
+</section>
+
+<section class="band alt" id="read">
+ <div class="wrap">
+  <h2>Read next: the best six</h2>
+  <div class="reads">
+   <div class="box"><h3><a href="http://karpathy.github.io/2016/05/31/rl/">Deep RL: Pong from Pixels</a></h3><p class="tag">Andrej Karpathy · blog post · start here</p><p>The friendliest explanation of policy gradients: "make the actions in winning games more likely". Almost exactly our setup, with a game instead of a shop.</p></div>
+   <div class="box"><h3><a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Spinning Up: Intro to Policy Optimization</a></h3><p class="tag">OpenAI · tutorial with derivation</p><p>Derives the policy gradient formula above step by step, and shows why baselines don't bias it.</p></div>
+   <div class="box"><h3><a href="https://huggingface.co/learn/deep-rl-course/unit4/introduction">Hugging Face Deep RL Course, Unit 4</a></h3><p class="tag">course unit · diagrams and code</p><p>Policy gradients and REINFORCE with clear pictures, plus a notebook you can run.</p></div>
+   <div class="box"><h3><a href="https://arxiv.org/abs/2402.03300">DeepSeekMath (introduces GRPO)</a></h3><p class="tag">paper · section 4</p><p>Where GRPO comes from. Section 4.1 is short, and compares it with PPO's value-network baseline.</p></div>
+   <div class="box"><h3><a href="https://arxiv.org/abs/2207.01206">WebShop</a></h3><p class="tag">paper · the benchmark</p><p>The shop, the reward formula and the human baselines. Their tasks use human-written instructions, which are harder than our templates.</p></div>
+   <div class="box"><h3><a href="https://arxiv.org/abs/2106.09685">LoRA</a></h3><p class="tag">paper · sections 1–4</p><p>Why low-rank add-ons work for fine-tuning big models with little memory.</p></div>
+  </div>
+  <p class="small mut" style="margin-top:24px">Shop-RL, Phase 2. The code and this page were written with an AI coding tool (Claude Code), directed and reviewed by the author. All numbers come from real runs.</p>
+ </div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- data from the real runs (test task 3884) ---------- */
+const INSTR = "Find me gluten free, protein serving pantry staples with flavor name: sea salt, and size: 7.7 ounce (pack of 1), and price lower than 50.00 dollars";
+const RESULTS = [
+ ["B003I567W4","Blue Diamond Almonds Nut Thins Gluten Free Cracker Crisps, Hint of Sea Salt, 4.25 Oz Boxes (Pack of 12)","$34.44"],
+ ["B08P28NXH3","Schoolyard Snacks Low Carb Keto Cheese Puffs - Cheddar Cheese - High Protein - Gluten & Grain-Free - 12 Pack","$25.49"],
+ ["B07HYF111T","KETO BARS: The Original High Fat, Low Carb, Ketogenic Bar. Gluten Free, Vegan [Chocolate Peanut Butter, 10 Pack]","$29.95"]];
+const PRODUCTS = {
+ B003I567W4:{title:RESULTS[0][1],price:"$34.44",opts:[["flavor name",["country ranch","multi-seeds","original almond","pepper jack","sea salt","sesame seeds","smokehouse","cheddar","pecan","flax seeds","honey cinnamon"]],["size",["4.25 ounce (pack of 1)","4.25 ounce (pack of 2)","4.25 ounce (pack of 6)","4.25 ounce (pack of 12)","7.7 ounce (pack of 1)"]]]},
+ B08P28NXH3:{title:RESULTS[1][1],price:"$25.49",opts:[["flavor name",["bbq","cheddar cheese","sour cream & onion"]]]}};
+const WANT = ["sea salt","7.7 ounce (pack of 1)"];
+const EP = {
+ untrained:{reward:0,score:null,steps:[
+  {a:"search[gluten-free protein serving pantry staple sea salt flavor name]",ok:true,why:"A sensible search: it keeps the key words from the instruction."},
+  {a:"click[b08p28nxh3]",ok:true,why:"It opens the second result, cheese puffs. Plausible, but not the best match."},
+  {a:"click[b08p28nxh3]",ok:false,why:"Invalid: the product id isn't a button on the product page. The step is wasted."},
+  {a:"click[b08p28nxh3]",ok:false,why:"Same mistake again. The untrained model doesn't learn within an episode."},
+  {a:"click[b08p28nxh3]",ok:false,why:"Invalid again."},
+  {a:"click[b08p28nxh3]",ok:false,why:"Its 6th and last step, wasted. It never clicked buy now, so the episode ends with reward 0."}]},
+ grpo:{reward:0.6,score:[1,1,0,0,1],steps:[
+  {a:"search[gluten free protein serving pantry staples flavor name:sea salt]",ok:true,why:"A clean search of the key words."},
+  {a:"click[b003i567w4]",ok:true,why:"Always the first result. Here it happens to be the right product."},
+  {a:"click[buy now]",ok:true,why:"Buys straight away, without picking the flavour or the size. That's the shortcut it learned. Reward 0.6: right product and price, no options."}]},
+ scripted:{reward:1,score:[1,1,1,1,1],steps:[
+  {a:"search["+INSTR+"]",ok:true,why:"Rule 1: search the whole instruction."},
+  {a:"click[b003i567w4]",ok:true,why:"Rule 2: open the first result."},
+  {a:"click[7.7 ounce (pack of 1)]",ok:true,why:"Rule 3: click every option value written in the instruction after a colon, longest first."},
+  {a:"click[sea salt]",ok:true,why:"Second option."},
+  {a:"click[buy now]",ok:true,why:"Rule 4: buy. Everything matches: reward 1.0, a success."}]}};
+
+/* ---------- hero replay ---------- */
+let agent = "grpo", step = 0, timer = null;
+function stateAt(ep, k){ // page shown BEFORE action k (k = steps.length means after the last)
+  let page = "search", prod = null, sel = [], query = "";
+  for (let i = 0; i < k; i++){
+    const s = ep.steps[i]; if (!s.ok) continue;
+    const m = s.a.match(/^(\w+)\[(.*)\]$/); const arg = m[2];
+    if (m[1] === "search"){ page = "results"; query = arg; }
+    else if (page === "results"){ page = "item"; prod = arg.toUpperCase(); sel = []; }
+    else if (arg === "buy now"){ page = "done"; }
+    else sel.push(arg);
+  }
+  return {page, prod, sel, query};
+}
+function renderPage(){
+  const ep = EP[agent], n = ep.steps.length, st = stateAt(ep, step);
+  const nextA = step < n ? ep.steps[step].a : null;
+  const nextArg = nextA ? nextA.match(/\[(.*)\]/)[1] : "";
+  let h = `<div class="instr"><b>Instruction:</b> ${esc(INSTR)}</div>`, url = "webshop / search";
+  if (st.page === "search"){
+    const typed = nextA && nextA.startsWith("search");
+    h += `<div class="sbox"><div class="${typed ? 'typed' : ''}">${typed ? esc(nextArg) : 'Search'}</div><span>Search</span></div>`;
+  } else if (st.page === "results"){
+    url = "webshop / results?q=" + st.query.slice(0, 40);
+    h += `<div class="small mut">Page 1 (Total results: 50), first 3 shown</div>` +
+      RESULTS.map(r => `<div class="res ${nextArg.toUpperCase() === r[0] ? 'hit' : ''}"><span class="id">${r[0]}</span><span>${esc(r[1])}</span><span class="pr">${r[2]}</span></div>`).join("");
+  } else if (st.page === "item"){
+    const p = PRODUCTS[st.prod]; url = "webshop / item / " + st.prod;
+    h += `<div class="small mut">&lt; Prev · Back to Search</div><div class="ptitle">${esc(p.title)}</div><div>Price: ${p.price}</div>` +
+      p.opts.map(([name, vals]) => `<div class="opt"><b>${esc(name)}</b><div class="chips">${vals.map(v => `<i class="${st.sel.includes(v) ? 'on' : (WANT.includes(v) ? 'want' : '')}">${esc(v)}</i>`).join("")}</div></div>`).join("") +
+      `<span class="buy ${nextArg === 'buy now' ? 'pressed' : ''}">Buy Now</span>`;
+    if (nextA && !ep.steps[step].ok) h += `<p class="small" style="color:var(--bad);margin:10px 0 0">Next action <code>${esc(nextA)}</code> is not a button on this page.</p>`;
+  } else {
+    url = "webshop / done";
+    h += `<div class="done"><div>Thank you for shopping with us!<b>${ep.reward.toFixed(1)}</b><span class="mut small">reward</span></div></div>`;
+  }
+  if (step === n && st.page !== "done"){
+    h = `<div class="instr"><b>Instruction:</b> ${esc(INSTR)}</div><div class="done"><div>Out of steps: no purchase<b>0.0</b><span class="mut small">reward</span></div></div>`;
+  }
+  $("page").innerHTML = h; $("url").textContent = url;
+  $("stepbtns").innerHTML = ep.steps.map((s, i) => `<button class="${i === step ? 'cur' : ''} ${s.ok ? '' : 'inv'}" data-k="${i}" aria-label="Step ${i+1}">${i+1}</button>`).join("") +
+    `<button class="${step === n ? 'cur' : ''}" data-k="${n}">end</button>`;
+  $("log").innerHTML = ep.steps.map((s, i) => `<li class="${i === step ? 'cur' : (i > step ? 'future' : '')}"><span>${i+1}</span><span>${esc(s.a.length > 70 ? s.a.slice(0, 67) + '...]' : s.a)}${s.ok ? '' : '<em>invalid</em>'}</span></li>`).join("");
+  $("why").textContent = step < n ? ep.steps[step].why : (ep.reward ? `Episode over. Reward ${ep.reward.toFixed(1)}.` : "Episode over. Reward 0: nothing was bought.");
+  const labels = ["gluten free","protein serving","flavor: sea salt","size: 7.7 oz","price < $50"];
+  $("scorebox").innerHTML = step === n && ep.score ? `<div class="small mut">How the reward was counted (5 requirements):</div><div class="score">${labels.map((l, i) => `<div class="${ep.score[i] ? 'y' : 'x'}"><b>${i < 2 ? 'attribute' : i < 4 ? 'option' : 'price'}</b>${l}<br>${ep.score[i] ? 'met' : 'missed'}</div>`).join("")}</div>` : "";
+  $("prev").disabled = step === 0; $("next").disabled = step === n;
+}
+function go(k){ step = Math.max(0, Math.min(EP[agent].steps.length, k)); renderPage(); }
+function stopPlay(){ if (timer){ clearInterval(timer); timer = null; $("play").textContent = "Play all"; } }
+$("prev").addEventListener("click", () => { stopPlay(); go(step - 1); });
+$("next").addEventListener("click", () => { stopPlay(); go(step + 1); });
+$("play").addEventListener("click", () => {
+  if (timer){ stopPlay(); return; }
+  if (step === EP[agent].steps.length) go(0);
+  $("play").textContent = "Pause";
+  timer = setInterval(() => { if (step >= EP[agent].steps.length) stopPlay(); else go(step + 1); }, 1400);
+});
+$("stepbtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ stopPlay(); go(+b.dataset.k); } });
+document.querySelectorAll('input[name=ag]').forEach(r => r.addEventListener("change", () => { stopPlay(); agent = r.value; go(0); }));
+go(0);
+
+/* ---------- reward calculator ---------- */
+function calc(){
+  const t = $("c-type").checked ? 1 : 0, a = (+$("c-a1").checked) + (+$("c-a2").checked), o = (+$("c-o1").checked) + (+$("c-o2").checked), p = +$("c-p").checked;
+  $("calcv").textContent = (t * (a + o + p) / 5).toFixed(2);
+  $("calcf").textContent = `${t} × (${a} + ${o} + ${p}) ÷ 5`;
+}
+["c-type","c-a1","c-a2","c-o1","c-o2","c-p"].forEach(id => $(id).addEventListener("change", calc)); calc();
+
+/* ---------- bars ---------- */
+const bar = (label, v, max, color, txt) => `<div class="hb"><span>${label}</span><div class="t"><i style="width:${Math.max(v / max * 100, .6)}%;background:${color}"></i></div><span class="v">${txt}</span></div>`;
+$("pol").innerHTML = [["re-click product id", .930, 0],["click buy now", .058, 1],["click an option", .012, 0]]
+  .map(([l, b, a]) => `<div class="hb"><span>${l}</span><div class="t"><i style="width:${b*100}%;background:var(--gray);height:50%"></i><i style="width:${a*100}%;background:var(--gr);top:50%"></i></div><span class="v">${(b*100).toFixed(b < .1 && b > 0 ? 1 : 0)}% → ${Math.round(a*100)}%</span></div>`).join("") +
+  `<p class="small mut" style="margin:4px 0 0"><span class="sw" style="background:var(--gray)"></span>untrained &nbsp; <span class="sw" style="background:var(--gr)"></span>after GRPO</p>`;
+const B = [["Random","var(--gray)",.002,.03,""],["Untrained 1.5B","var(--gray)",0,0,""],["Untrained 0.5B","var(--gray)",.010,.06,""],
+  ["REINFORCE","var(--rf)",.100,.53,"7.7–12.9%|0.50–0.58"],["GRPO","var(--gr)",.112,.56,"10.8–11.3%|0.53–0.58"],["Scripted rules","var(--scr)",.567,.74,""]];
+$("bsucc").innerHTML = B.map(b => bar(b[0], b[2], 1, b[1], (b[2]*100).toFixed(1) + "%")).join("");
+$("brew").innerHTML = B.map(b => bar(b[0], b[3], 1, b[1], b[3].toFixed(2))).join("");
+
+/* ---------- GRPO worked groups ---------- */
+function group(el, rs){
+  const m = rs.reduce((a, b) => a + b) / rs.length, sd = Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / rs.length);
+  $(el).innerHTML = rs.map(r => { const A = (r - m) / (sd + 1e-4); return `<div class="${A > 0.01 ? 'up' : A < -0.01 ? 'dn' : ''}">reward<b>${r.toFixed(1)}</b><span>A = ${A > 0 ? '+' : ''}${A.toFixed(2)}</span></div>`; }).join("");
+}
+group("g1", [0.6, 0.6, 0.8, 0.0]); group("g2", [0.6, 0.6, 0.6, 0.6]);
+
+/* ---------- toy simulator: tabular softmax policy, same update rule as train_pg.py ---------- */
+const ACTS = ["buy now", "pick an option", "wasted click"];
+function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const softmax = th => { const mx = Math.max(...th), e = th.map(x => Math.exp(x - mx)), s = e.reduce((a, b) => a + b); return e.map(x => x / s); };
+function makeAgent(algo, seed){ return {algo, r: rng(seed * 7919 + (algo === "grpo" ? 1 : 2)), th: [0,1,2].map(() => [Math.log(.15), Math.log(.07), Math.log(.78)]), base: 0, hist: []}; }
+function update(ag){
+  const batch = 32, G = 4, lr = 0.5, eps = [];
+  for (let b = 0; b < batch; b++){
+    let s = 0, right = 0, R = 0; const traj = [];
+    for (let t = 0; t < 4; t++){
+      const p = softmax(ag.th[s]); let u = ag.r(), a = 0; while (a < 2 && u > p[a]){ u -= p[a]; a++; }
+      traj.push([s, a]);
+      if (a === 0){ R = (3 + right) / 5; break; }
+      if (a === 1 && s < 2){ if (ag.r() < 0.5) right++; s++; }
+    }
+    eps.push([traj, R]);
+  }
+  const Rs = eps.map(e => e[1]), adv = new Array(batch).fill(0);
+  if (ag.algo === "grpo"){
+    for (let g = 0; g < batch; g += G){ const r = Rs.slice(g, g + G), m = r.reduce((a, b) => a + b) / G, sd = Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / G); for (let i = 0; i < G; i++) adv[g + i] = (r[i] - m) / (sd + 1e-4); }
+  } else for (let i = 0; i < batch; i++) adv[i] = Rs[i] - ag.base;
+  const grad = [0,1,2].map(() => [0, 0, 0]);
+  eps.forEach(([traj], i) => traj.forEach(([s, a]) => { const p = softmax(ag.th[s]); for (let j = 0; j < 3; j++) grad[s][j] += adv[i] * ((j === a ? 1 : 0) - p[j]) / batch; }));
+  const norm = Math.sqrt(grad.flat().reduce((a, b) => a + b * b, 0)), sc = lr / Math.max(norm, 1);
+  for (let s = 0; s < 3; s++) for (let j = 0; j < 3; j++) ag.th[s][j] += sc * grad[s][j];
+  ag.base = 0.9 * ag.base + 0.1 * Rs.reduce((a, b) => a + b) / batch;
+  ag.hist.push(Rs.reduce((a, b) => a + b) / batch);
+}
+let T, ttimer = null; const MAXIT = 200;
+function treset(){ const sd = +$("tseed").value; T = {rf: makeAgent("reinforce", sd), gr: makeAgent("grpo", sd)}; tdraw(); }
+function tpb(el, ag, color){ const p = softmax(ag.th[0]); $(el).innerHTML = ACTS.map((a, i) => `<div class="pb"><span>${a}</span><div class="t"><i style="width:${p[i]*100}%;background:${color}"></i></div><span class="v">${Math.round(p[i]*100)}%</span></div>`).join(""); }
+const roll = h => h.map((_, i) => { const w = h.slice(Math.max(0, i - 9), i + 1); return w.reduce((a, b) => a + b) / w.length; });
+function tdraw(){
+  tpb("prf", T.rf, "var(--rf)"); tpb("pgr", T.gr, "var(--gr)"); $("tit").textContent = T.rf.hist.length;
+  const svg = $("chart"), W = svg.clientWidth || 600, H = svg.clientHeight || 260, L = 36, R = 10, Tp = 10, Bt = 26;
+  const x = i => L + (W - L - R) * i / MAXIT, y = v => Tp + (H - Tp - Bt) * (1 - v);
+  let g = `<g font-size="11" fill="${css('--mut')}">`;
+  for (const v of [0, .2, .4, .6, .8, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--rule')}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`;
+  for (const i of [0, 50, 100, 150, 200]) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(.6)}" y2="${y(.6)}" stroke="${css('--mut')}" stroke-dasharray="5 4"/></g>`;
+  for (const [ag, c] of [[T.rf, css('--rf')], [T.gr, css('--gr')]]){
+    const r = roll(ag.hist); if (r.length > 1) g += `<polyline fill="none" stroke="${c}" stroke-width="2.2" points="${r.map((v, i) => x(i + 1).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>`;
+    if (r.length) g += `<circle cx="${x(r.length)}" cy="${y(r[r.length - 1])}" r="4" fill="${c}"/>`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = g;
+}
+function tstep(){ if (T.rf.hist.length >= MAXIT){ tstop(); return; } update(T.rf); update(T.gr); tdraw(); }
+function tstop(){ if (ttimer){ clearInterval(ttimer); ttimer = null; $("trun").textContent = "Run"; } }
+$("trun").addEventListener("click", () => { if (ttimer){ tstop(); return; } if (T.rf.hist.length >= MAXIT) treset(); $("trun").textContent = "Pause"; ttimer = setInterval(tstep, 40); });
+$("tstep").addEventListener("click", () => { tstop(); tstep(); });
+$("treset").addEventListener("click", () => { tstop(); treset(); });
+$("tseed").addEventListener("change", () => { tstop(); treset(); });
+treset();
+const ro = new ResizeObserver(() => tdraw()); ro.observe($("chart"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", tdraw);
+new MutationObserver(tdraw).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+}
+</script>
+</body>
+</html>
